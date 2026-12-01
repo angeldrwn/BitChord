@@ -102,6 +102,9 @@ internal fun AndroidLyricsShareSheet(
     // The 9:16 story is what these are mostly made for, so it is where the
     // sheet opens; the card cut to its lines is one tap away.
     var story by remember(request) { mutableStateOf(true) }
+    var storyEditorState by remember(request) {
+        mutableStateOf(com.music.bitchord.ui.player.stories.StoryEditorState())
+    }
     // Remembered across shares: someone who takes the mark off wants it off.
     val showLogo by AppSettings.lyricsCardLogo.collectAsStateWithLifecycle()
 
@@ -141,13 +144,13 @@ internal fun AndroidLyricsShareSheet(
     // preview runs it on the song's own clock, so what is shared is what was
     // seen. [image] is the still card, for the frame's shape and for a PNG.
     var painter by remember(request) { mutableStateOf<LyricsCardPainter?>(null) }
-    LaunchedEffect(request, story, showLogo, background, asVideo) {
+    LaunchedEffect(request, story, showLogo, background, asVideo, storyEditorState) {
         image = null
         painter = null
         failed = false
         saved = false
         runCatching {
-            val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null)
+            val paint = lyricsCardPainter(context, request, story, showLogo, transparent = clip != null, editorState = storyEditorState)
             image = withContext(Dispatchers.Default) { paint.render(null) }
             painter = paint
         }.onFailure { failed = true }
@@ -157,13 +160,13 @@ internal fun AndroidLyricsShareSheet(
     var exporting by remember(request) { mutableStateOf(false) }
     var exported by remember(request) { mutableStateOf<Pair<Any, File>?>(null) }
     suspend fun videoFile(): File? {
-        val look = listOf(clip, story, showLogo)
+        val look = listOf(clip, story, showLogo, storyEditorState)
         exported?.takeIf { it.first == look && it.second.exists() }?.let { return it.second }
         exporting = true
         return try {
             // The export lays its own background — the clip, or the backdrop —
             // so the card it is handed is always the bare one.
-            val overlay = lyricsCardPainter(context, request, story, showLogo, transparent = true)
+            val overlay = lyricsCardPainter(context, request, story, showLogo, transparent = true, editorState = storyEditorState)
             exportLyricsVideo(context, request, clip, overlay, portrait = story)
                 ?.also { exported = look to it }
         } finally {
@@ -280,6 +283,15 @@ internal fun AndroidLyricsShareSheet(
                     story = !story
                 },
             )
+
+            if (story) {
+                StoryEditor(
+                    state = storyEditorState,
+                    onStateChange = { storyEditorState = it },
+                    artworkUrl = request.artworkUrl,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
             Row(
                 modifier = Modifier

@@ -2,6 +2,8 @@ package com.music.bitchord.ui.player
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Rect
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.BlurMaskFilter
@@ -12,6 +14,13 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
+import android.net.Uri
+import com.music.bitchord.ui.player.stories.StoryEditorState
+import com.music.bitchord.ui.player.stories.StoryBackgroundType
+import com.music.bitchord.ui.player.stories.StoryFont
+import com.music.bitchord.ui.player.stories.StoryTextAlignment
+import com.music.bitchord.ui.player.stories.StorySticker
 import com.music.bitchord.data.lyrics.CharGrowth
 import com.music.bitchord.data.lyrics.GrowingWord
 import com.music.bitchord.data.lyrics.LyricLine
@@ -87,11 +96,12 @@ internal suspend fun lyricsCardPainter(
     story: Boolean = false,
     showLogo: Boolean = true,
     transparent: Boolean = false,
+    editorState: StoryEditorState = StoryEditorState(),
 ): LyricsCardPainter = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = card.artworkUrl?.let { loadBitmap(context, it) }
     val layout = if (story) {
-        layoutStory(context, type, card, cover, showLogo, transparent)
+        layoutStory(context, type, card, cover, showLogo, transparent, editorState)
     } else {
         layoutCard(context, type, card, cover, showLogo, transparent)
     }
@@ -104,13 +114,24 @@ internal class PlacedRow internal constructor(val row: Row, val x: Float, val ba
 internal class CardLayout internal constructor(val width: Int, val height: Int, val base: Bitmap, val rows: List<PlacedRow>)
 
 /** Places [plan]'s rows from [top] down, starting at [x]. */
-private fun place(plan: Plan, x: Float, top: Float): List<PlacedRow> {
+private fun place(
+    plan: Plan,
+    x: Float,
+    top: Float,
+    width: Float = CARD_CONTENT_W,
+    alignment: StoryTextAlignment = StoryTextAlignment.LEFT,
+): List<PlacedRow> {
     var y = top
     return plan.rows.map { row ->
+        val rowX = when (alignment) {
+            StoryTextAlignment.LEFT -> x
+            StoryTextAlignment.CENTER -> x + (width - row.paint.measureText(row.text)) / 2f
+            StoryTextAlignment.RIGHT -> x + width - row.paint.measureText(row.text)
+        }
         val baseline = y + row.gapBefore - row.paint.ascent() +
             if (row.isGap) row.paint.textSize * GAP_MARKER_OFFSET else 0f
         y += row.gapBefore + row.height
-        PlacedRow(row, x, baseline)
+        PlacedRow(row, rowX, baseline)
     }
 }
 
@@ -186,6 +207,63 @@ private fun layoutCard(
  * under the words — the way Apple Music shares lyrics to a story — so the
  * story app's own furniture at the top and bottom never lands on the words.
  */
+private fun loadStoryImage(context: Context, uri: String): Bitmap? =
+    runCatching {
+        context.contentResolver.openInputStream(Uri.parse(uri))?.use {
+            BitmapFactory.decodeStream(it)
+        }
+    }.getOrNull()
+
+private fun drawStoryImageBackground(canvas: Canvas, bitmap: Bitmap, height: Float) {
+    val targetRatio = CARD_W.toFloat() / height
+    val sourceRatio = bitmap.width.toFloat() / bitmap.height
+    val source = if (sourceRatio > targetRatio) {
+        val cropWidth = (bitmap.height * targetRatio).roundToInt()
+        val left = (bitmap.width - cropWidth) / 2
+        Rect(left, 0, left + cropWidth, bitmap.height)
+    } else {
+        val cropHeight = (bitmap.width / targetRatio).roundToInt()
+        val top = (bitmap.height - cropHeight) / 2
+        Rect(0, top, bitmap.width, top + cropHeight)
+    }
+    canvas.drawBitmap(
+        bitmap,
+        source,
+        Rect(0, 0, CARD_W, height.roundToInt()),
+        Paint(Paint.FILTER_BITMAP_FLAG)
+    )
+}
+
+private fun drawStoryStickers(
+    canvas: Canvas,
+    context: Context,
+    stickers: List<StorySticker>,
+    height: Float,
+) {
+    stickers.forEach { sticker ->
+        val image = loadStoryImage(context, sticker.uri) ?: return@forEach
+        if (image.width <= 0 || image.height <= 0) {
+            image.recycle()
+            return@forEach
+        }
+        val stickerWidth = 180f * sticker.scale.coerceAtLeast(0.1f)
+        val stickerHeight = stickerWidth * image.height / image.width
+        val centerX = sticker.x * CARD_W
+        val centerY = sticker.y * height
+        val destination = RectF(
+            centerX - stickerWidth / 2f,
+            centerY - stickerHeight / 2f,
+            centerX + stickerWidth / 2f,
+            centerY + stickerHeight / 2f,
+        )
+        canvas.save()
+        canvas.rotate(sticker.rotation, centerX, centerY)
+        canvas.drawBitmap(image, null, destination, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        canvas.restore()
+        image.recycle()
+    }
+}
+
 private fun layoutStory(
     context: Context,
     type: Fonts,
@@ -193,18 +271,55 @@ private fun layoutStory(
     cover: Bitmap?,
     showLogo: Boolean,
     transparent: Boolean,
+    editorState: StoryEditorState,
 ): CardLayout {
     val height = MAX_CARD_H
     val bitmap = Bitmap.createBitmap(CARD_W, height.roundToInt(), Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    if (!transparent) drawPlayerBackdrop(canvas, card.backdrop, height)
+    val customBackground = if (
+        !transparent && editorState.backgroundType == StoryBackgroundType.IMAGE
+    ) {
+        editorState.backgroundImageUri?.let { loadStoryImage(context, it) }
+    } else null
+
+    if (!transparent) {
+        when (editorState.backgroundType) {
+            StoryBackgroundType.GRADIENT -> {
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(
+                        0f, 0f, CARD_W.toFloat(), height,
+                        editorState.gradientStart.toInt(),
+                        editorState.gradientEnd.toInt(),
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                canvas.drawRect(0f, 0f, CARD_W.toFloat(), height, paint)
+            }
+            StoryBackgroundType.SOLID ->
+                canvas.drawColor(editorState.backgroundColor.toInt())
+            StoryBackgroundType.ALBUM_ART -> {
+                if (cover != null) {
+                    drawStoryImageBackground(canvas, cover, height)
+                } else {
+                    drawPlayerBackdrop(canvas, card.backdrop, height)
+                }
+            }
+            StoryBackgroundType.IMAGE -> {
+                if (customBackground != null) {
+                    drawStoryImageBackground(canvas, customBackground, height)
+                } else {
+                    drawPlayerBackdrop(canvas, card.backdrop, height)
+                }
+            }
+        }
+    }
 
     val left = (CARD_W - STORY_PANEL_W) / 2f
     val contentW = STORY_PANEL_W - STORY_PAD * 2
     // The song sits on its own lighter band across the foot of the card.
     val bandH = STORY_BAND_PAD * 2 + STORY_THUMB
     val lyricRoom = STORY_PANEL_MAX_H - STORY_PAD * 2 - bandH
-    val plan = fittestPlan(type, card.lines, lyricRoom, contentW, STORY_LADDER)
+    val plan = fittestPlan(type, card.lines, lyricRoom, contentW, STORY_LADDER, editorState)
     val panelH = STORY_PAD + plan.content + STORY_PAD + bandH
     val top = (height - panelH) / 2f
     val panel = RectF(left, top, left + STORY_PANEL_W, top + panelH)
@@ -266,7 +381,8 @@ private fun layoutStory(
         }
         canvas.drawText(BRAND, brandX, baseline, brand)
     }
-    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, top + STORY_PAD))
+    drawStoryStickers(canvas, context, editorState.stickers, height)
+    return CardLayout(bitmap.width, bitmap.height, bitmap, place(plan, x, top + STORY_PAD, contentW, editorState.textAlignment))
 }
 
 /**
@@ -555,12 +671,13 @@ private fun fittestPlan(
     room: Float,
     width: Float = CARD_CONTENT_W,
     ladder: FloatArray = FIT_LADDER,
+    editorState: StoryEditorState = StoryEditorState(),
 ): Plan {
     for (size in ladder) {
-        val plan = planAt(type, lines, size, width)
+        val plan = planAt(type, lines, size, width, editorState)
         if (plan.content <= room) return plan
     }
-    return planAt(type, lines, ladder.last(), width)
+    return planAt(type, lines, ladder.last(), width, editorState)
 }
 
 /**
@@ -573,10 +690,28 @@ private fun fittestPlan(
  * the divisions: -0.7 over 34 for the words, -0.7 over 20 for the smaller line
  * the panel hangs underneath them.
  */
-private fun planAt(type: Fonts, lines: List<LyricsShareLine>, size: Float, width: Float): Plan {
-    val primary = type.heading(size, Color.WHITE).apply { letterSpacing = TRACKING }
+private fun planAt(
+    type: Fonts,
+    lines: List<LyricsShareLine>,
+    baseSize: Float,
+    width: Float,
+    editorState: StoryEditorState = StoryEditorState(),
+): Plan {
+    val size = baseSize * (editorState.textSize / 32f)
+    val textColor = editorState.textColor.toInt()
+    fun applyStoryFont(paint: Paint): Paint {
+        paint.color = textColor
+        paint.typeface = when (editorState.font) {
+            StoryFont.DEFAULT -> paint.typeface
+            StoryFont.SERIF -> Typeface.SERIF
+            StoryFont.SANS_SERIF -> Typeface.SANS_SERIF
+            StoryFont.MONOSPACE -> Typeface.MONOSPACE
+        }
+        return paint
+    }
+    val primary = applyStoryFont(type.heading(size, textColor)).apply { letterSpacing = TRACKING }
     val subSize = (size * SUB_RATIO).coerceAtLeast(SUB_FLOOR)
-    val secondary = type.heading(subSize, SUB_COLOR).apply { letterSpacing = SUB_TRACKING }
+    val secondary = applyStoryFont(type.heading(subSize, textColor)).apply { letterSpacing = SUB_TRACKING }
 
     val rows = mutableListOf<Row>()
     lines.forEachIndexed { index, line ->
@@ -586,7 +721,7 @@ private fun planAt(type: Fonts, lines: List<LyricsShareLine>, size: Float, width
             // and a dim grey. Keep its row compact so the marker follows the
             // preceding lyric closely; the regular gap on the next lyric line
             // provides the separation below it.
-            val marker = type.body(size * 0.65f, 0x66FFFFFF.toInt())
+            val marker = applyStoryFont(type.body(size * 0.65f, textColor))
             val markerHeight = marker.descent() - marker.ascent()
             rows += Row("(...)", marker, markerHeight, 0f, isGap = true, line = index)
             return@forEachIndexed

@@ -1,5 +1,10 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.StyleZone
+import com.music.bitchord.ui.theme.skin
+import com.music.bitchord.ui.theme.FontZone
+import com.music.bitchord.ui.theme.zoneFont
+import com.music.bitchord.ui.theme.pageFill
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
@@ -344,7 +349,7 @@ fun SongRow(
             onClick = onClick,
             onLongPress = onLongPress,
             onMore = onMore ?: onLongPress,
-            modifier = if (onSwipeToQueue != null) Modifier.background(rowBackground) else modifier,
+            modifier = if (onSwipeToQueue != null) Modifier.background(rowBackground.pageFill()) else modifier,
             trackNumber = trackNumber,
             subtitleColor = subtitleColor,
             downloadedTint = downloadedTint,
@@ -514,6 +519,7 @@ private fun SongRowContent(
             .fillMaxWidth()
             .alpha(if (unavailable) 0.45f else 1f)
             .background(activeBackground)
+            .skin(StyleZone.SONG_ROWS, RoundedCornerShape(12.dp), inset = 8.dp)
             .longPressMenuClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
@@ -573,7 +579,7 @@ private fun SongRowContent(
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.zoneFont(FontZone.SONG_TITLES),
                 color = titleColor,
             )
             Spacer(Modifier.height(2.dp))
@@ -592,7 +598,7 @@ private fun SongRowContent(
                 }
                 Text(
                     text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.zoneFont(FontZone.ARTISTS),
                     color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

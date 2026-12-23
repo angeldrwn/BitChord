@@ -145,7 +145,7 @@ private val VazirmatnTypography = Typography(
 ).withFamily(Vazirmatn)
 
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
-private fun Typography.withFamily(family: FontFamily) = Typography(
+internal fun Typography.withFamily(family: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = family),
     displayMedium = displayMedium.copy(fontFamily = family),
     displaySmall = displaySmall.copy(fontFamily = family),
@@ -177,7 +177,7 @@ fun BitChordTheme(
             font == AppFont.LEGACY -> LegacyTypography
             else -> BitChordTypography
         },
-        content = content,
+        content = { ProvideExtraLook(content) },
     )
 }
 

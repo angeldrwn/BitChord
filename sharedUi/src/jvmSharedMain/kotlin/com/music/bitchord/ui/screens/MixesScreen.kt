@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.FontZone
+import com.music.bitchord.ui.theme.zoneFont
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -106,7 +108,7 @@ fun MixesScreen(
                 item(key = "title") {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.displayLarge,
+                        style = MaterialTheme.typography.displayLarge.zoneFont(FontZone.PAGE_TITLES),
                         color = MaterialTheme.colorScheme.onBackground,
                         // Explore's exact spacing, so the heading stays put when
                         // switching between the tabs that carry one.

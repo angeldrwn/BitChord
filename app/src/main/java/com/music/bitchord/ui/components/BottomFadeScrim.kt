@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.LocalExtraLook
 import androidx.compose.animation.core.EaseInCubic
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -86,7 +87,10 @@ fun BottomFadeScrim(
         label = "bottomScrimHeight",
     )
 
-    val brush = remember(pageColor) {
+    // A solid floor would hide the chosen photo behind a flat band.
+    val look = LocalExtraLook.current
+    val strength = if (look.background != null) look.dim else 1f
+    val brush = remember(pageColor, strength) {
         Brush.verticalGradient(
             // A cubic ease-in rather than a straight ramp: the alpha then holds
             // under a few percent for the first half of the strip, which is what
@@ -95,7 +99,7 @@ fun BottomFadeScrim(
             // ramped its radius along, so the strip reads at the same weight.
             colorStops = Array(STOPS) { i ->
                 val t = i / (STOPS - 1f)
-                t to pageColor.copy(alpha = EaseInCubic.transform(t))
+                t to pageColor.copy(alpha = EaseInCubic.transform(t) * strength)
             },
         )
     }

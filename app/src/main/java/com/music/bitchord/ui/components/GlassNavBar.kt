@@ -9,6 +9,11 @@
 
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.StyleZone
+import com.music.bitchord.ui.theme.skin
+import com.music.bitchord.ui.theme.FontZone
+import com.music.bitchord.ui.theme.zoneFont
+import com.music.bitchord.ui.theme.LocalExtraLook
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -143,6 +148,11 @@ fun GlassNavBar(
     // The theme's own glass tint, as the liquid top bar has it — no white wash.
     val glassSurface: @Composable () -> Modifier = { Modifier.liquidGlass(shape = pillShape) }
 
+    val barSurface: @Composable () -> Modifier = {
+        Modifier.liquidGlass(shape = pillShape).skin(StyleZone.BOTTOM_BAR, pillShape)
+    }
+    val look = LocalExtraLook.current
+
     FloatingTabBar(
         selectedTabKey = selectedIndex,
         scrollConnection = scrollConnection,
@@ -151,7 +161,7 @@ fun GlassNavBar(
             .padding(horizontal = NAV_BAR_GUTTER)
             .padding(bottom = NAV_BAR_LIFT)
             .fillMaxWidth(),
-        tabBarContentModifier = glassSurface,
+        tabBarContentModifier = barSurface,
         inlineAccessory = song?.let { current ->
             { accessoryModifier, _ ->
                 GlassNowPlaying(
@@ -169,7 +179,7 @@ fun GlassNavBar(
                     onBlockedControl = onBlockedControl,
                     dock = dock,
                     pull = pull,
-                    modifier = accessoryModifier.then(glassSurface()),
+                    modifier = accessoryModifier.then(glassSurface()).skin(StyleZone.MINI_PLAYER, pillShape),
                     autoMixArtwork = autoMixArtwork,
                 )
             }
@@ -191,7 +201,8 @@ fun GlassNavBar(
                     onBlockedControl = onBlockedControl,
                     dock = dock,
                     pull = pull,
-                    modifier = accessoryModifier.fillMaxWidth().then(glassSurface()),
+                    modifier = accessoryModifier.fillMaxWidth().then(glassSurface())
+                        .skin(StyleZone.MINI_PLAYER, pillShape),
                     autoMixArtwork = autoMixArtwork,
                 )
             }
@@ -234,8 +245,8 @@ fun GlassNavBar(
         ),
         // Held too: this is declared `Any?`, so a fresh list every pass is a
         // changed argument by identity and defeats skipping on its own.
-        contentKey = remember(selectedIndex, tabs, contentColor) {
-            listOf(selectedIndex, tabs, contentColor)
+        contentKey = remember(selectedIndex, tabs, contentColor, look) {
+            listOf(selectedIndex, tabs, contentColor, look)
         },
         // Expanded, Search shares the tab pill; collapsed, it is the circle at
         // the end of the row.
@@ -263,7 +274,7 @@ fun GlassNavBar(
             val title = @Composable {
                 Text(
                     text = tab.label,
-                    style = tabLabelStyle(),
+                    style = tabLabelStyle().zoneFont(FontZone.NAV_LABELS),
                     color = tint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

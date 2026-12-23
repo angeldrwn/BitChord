@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.StyleZone
+import com.music.bitchord.ui.theme.skin
+import com.music.bitchord.ui.theme.FontZone
+import com.music.bitchord.ui.theme.zoneFont
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.AppUi
@@ -675,7 +679,7 @@ private fun HomeTitle(
     replayYear: ReplayYearBadge? = null,
     modifier: Modifier = Modifier,
 ) {
-    val style = MaterialTheme.typography.displayLarge
+    val style = MaterialTheme.typography.displayLarge.zoneFont(FontZone.PAGE_TITLES)
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
     Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
         // The wordmark, and the year story's button right after it when there
@@ -755,7 +759,8 @@ internal fun SectionHeader(
     Row(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .skin(StyleZone.SECTION_HEADERS, RoundedCornerShape(14.dp), contentPadding = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -766,7 +771,8 @@ internal fun SectionHeader(
             ) {
                 Text(
                     text = displayTitle,
-                    style = if (large) largeSectionTitleStyle() else MaterialTheme.typography.titleMedium,
+                    style = (if (large) largeSectionTitleStyle() else MaterialTheme.typography.titleMedium)
+                        .zoneFont(FontZone.SECTION_HEADERS),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1249,6 +1255,7 @@ internal fun ShelfCard(
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(12.dp))
+                        .skin(StyleZone.COVERS, RoundedCornerShape(12.dp))
                         .thumbnailBorder(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
@@ -1278,7 +1285,7 @@ internal fun ShelfCard(
             }
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.zoneFont(FontZone.PLAYLIST_NAMES),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1288,7 +1295,7 @@ internal fun ShelfCard(
         val displaySubtitle = localizeCardSubtitle(item.subtitle)
         Text(
             text = displaySubtitle,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.zoneFont(FontZone.ARTISTS),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

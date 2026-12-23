@@ -1,5 +1,7 @@
 package com.music.bitchord
 
+import com.music.bitchord.ui.theme.OriginalLook
+import com.music.bitchord.ui.theme.extraBackground
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -3128,6 +3130,7 @@ private fun BitChordApp(
                         },
                         modifier = Modifier
                             .hazeSource(hazeState)
+                            .extraBackground(MaterialTheme.colorScheme.background)
                             .then(
                                 if (glassActive) {
                                     Modifier
@@ -5157,7 +5160,7 @@ private fun BitChordApp(
                         ),
                     ) {
                         CompositionLocalProvider(LocalPlayerDock provides activeDock) {
-                            nowPlaying(playerSong)
+                            OriginalLook { nowPlaying(playerSong) }
                         }
                     }
                     IosMenuPopover(

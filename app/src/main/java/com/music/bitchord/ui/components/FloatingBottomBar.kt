@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.StyleZone
+import com.music.bitchord.ui.theme.skin
+import com.music.bitchord.ui.theme.FontZone
+import com.music.bitchord.ui.theme.zoneFont
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -268,6 +272,7 @@ fun FloatingBottomBar(
                 },
             )
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
+            .skin(StyleZone.BOTTOM_BAR, pillShape)
             .padding(horizontal = PILL_INSET, vertical = PILL_INSET),
     ) {
         if (tabWidthPx > 0f) {
@@ -422,7 +427,7 @@ private fun BottomBarItem(
         Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
         Text(
             text = tab.label,
-            style = tabLabelStyle(),
+            style = tabLabelStyle().zoneFont(FontZone.NAV_LABELS),
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

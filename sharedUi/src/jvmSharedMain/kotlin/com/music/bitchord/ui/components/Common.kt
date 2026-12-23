@@ -1,5 +1,12 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.graphics.RectangleShape
+import com.music.bitchord.ui.theme.zonePanel
+import com.music.bitchord.ui.theme.zoneFrame
+import com.music.bitchord.ui.theme.zoneShape
+import com.music.bitchord.ui.theme.SurfaceZone
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import androidx.compose.ui.layout.ContentScale
 import com.music.bitchord.ui.LocalPullToRefreshEnabled
 import com.music.bitchord.ui.AppUiHost
@@ -513,6 +520,7 @@ private fun SongRowContent(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (unavailable) 0.45f else 1f)
+            .zonePanel(SurfaceZone.ROWS, zoneShape(SurfaceZone.ROWS, RectangleShape))
             .background(activeBackground)
             .longPressMenuClickable(
                 onClick = onClick,
@@ -573,7 +581,7 @@ private fun SongRowContent(
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.inZone(FontZone.SONG_TITLES),
                 color = titleColor,
             )
             Spacer(Modifier.height(2.dp))

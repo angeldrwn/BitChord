@@ -9,6 +9,9 @@
 
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.OriginalLook
+import com.music.bitchord.ui.theme.zonePanel
+import com.music.bitchord.ui.theme.SurfaceZone
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -151,49 +154,53 @@ fun GlassNavBar(
             .padding(horizontal = NAV_BAR_GUTTER)
             .padding(bottom = NAV_BAR_LIFT)
             .fillMaxWidth(),
-        tabBarContentModifier = glassSurface,
+        tabBarContentModifier = { glassSurface().zonePanel(SurfaceZone.NAV_BAR, pillShape) },
         inlineAccessory = song?.let { current ->
             { accessoryModifier, _ ->
-                GlassNowPlaying(
-                    song = current,
-                    isInline = true,
-                    isPlaying = isPlaying,
-                    isLoading = isLoading,
-                    animationsActive = animationsActive,
-                    contentColor = contentColor,
-                    onPlayPause = onPlayPause,
-                    onNext = onNext,
-                    onPrevious = onPrevious,
-                    onExpand = onExpand,
-                    controlsLocked = controlsLocked,
-                    onBlockedControl = onBlockedControl,
-                    dock = dock,
-                    pull = pull,
-                    modifier = accessoryModifier.then(glassSurface()),
-                    autoMixArtwork = autoMixArtwork,
-                )
+                OriginalLook {
+                    GlassNowPlaying(
+                        song = current,
+                        isInline = true,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        animationsActive = animationsActive,
+                        contentColor = contentColor,
+                        onPlayPause = onPlayPause,
+                        onNext = onNext,
+                        onPrevious = onPrevious,
+                        onExpand = onExpand,
+                        controlsLocked = controlsLocked,
+                        onBlockedControl = onBlockedControl,
+                        dock = dock,
+                        pull = pull,
+                        modifier = accessoryModifier.then(glassSurface()),
+                        autoMixArtwork = autoMixArtwork,
+                    )
+                }
             }
         },
         expandedAccessory = song?.let { current ->
             { accessoryModifier, _ ->
-                GlassNowPlaying(
-                    song = current,
-                    isInline = false,
-                    isPlaying = isPlaying,
-                    isLoading = isLoading,
-                    animationsActive = animationsActive,
-                    contentColor = contentColor,
-                    onPlayPause = onPlayPause,
-                    onNext = onNext,
-                    onPrevious = onPrevious,
-                    onExpand = onExpand,
-                    controlsLocked = controlsLocked,
-                    onBlockedControl = onBlockedControl,
-                    dock = dock,
-                    pull = pull,
-                    modifier = accessoryModifier.fillMaxWidth().then(glassSurface()),
-                    autoMixArtwork = autoMixArtwork,
-                )
+                OriginalLook {
+                    GlassNowPlaying(
+                        song = current,
+                        isInline = false,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        animationsActive = animationsActive,
+                        contentColor = contentColor,
+                        onPlayPause = onPlayPause,
+                        onNext = onNext,
+                        onPrevious = onPrevious,
+                        onExpand = onExpand,
+                        controlsLocked = controlsLocked,
+                        onBlockedControl = onBlockedControl,
+                        dock = dock,
+                        pull = pull,
+                        modifier = accessoryModifier.fillMaxWidth().then(glassSurface()),
+                        autoMixArtwork = autoMixArtwork,
+                    )
+                }
             }
         },
         // Transparent: the glass surface underneath is the background, and a

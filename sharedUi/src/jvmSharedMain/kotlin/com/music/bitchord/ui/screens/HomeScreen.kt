@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.zonePanel
+import com.music.bitchord.ui.theme.zoneFrame
+import com.music.bitchord.ui.theme.zoneShape
+import com.music.bitchord.ui.theme.SurfaceZone
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import com.music.bitchord.ui.components.trackArtSize
 import com.music.bitchord.ui.components.contextClick
 import com.music.bitchord.ui.AppUi
@@ -375,8 +381,9 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
     Box(
         modifier = Modifier
-            .clip(ChipShape)
+            .clip(zoneShape(SurfaceZone.CHIPS, ChipShape))
             .background(fill)
+            .zonePanel(SurfaceZone.CHIPS, zoneShape(SurfaceZone.CHIPS, ChipShape))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
@@ -620,6 +627,7 @@ fun CompactTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .zonePanel(SurfaceZone.ROWS, zoneShape(SurfaceZone.ROWS, RoundedCornerShape(10.dp)))
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)
             .padding(vertical = 4.dp),
@@ -642,7 +650,7 @@ fun CompactTrackRow(
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.inZone(FontZone.SONG_TITLES),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -766,7 +774,8 @@ internal fun SectionHeader(
             ) {
                 Text(
                     text = displayTitle,
-                    style = if (large) largeSectionTitleStyle() else MaterialTheme.typography.titleMedium,
+                    style = (if (large) largeSectionTitleStyle() else MaterialTheme.typography.titleMedium)
+                        .inZone(FontZone.SECTION_HEADINGS),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1052,8 +1061,9 @@ fun VideoShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(VIDEO_ASPECT)
-                .clip(RoundedCornerShape(12.dp))
-                .thumbnailBorder(RoundedCornerShape(12.dp))
+                .zoneFrame(SurfaceZone.CARDS, zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
+                        .clip(zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
+                .thumbnailBorder(zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
                 .background(placeholderColor),
         ) {
             AsyncImage(
@@ -1069,7 +1079,7 @@ fun VideoShelfCard(
         Spacer(Modifier.height(10.dp))
         Text(
             text = item.title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.inZone(FontZone.PLAYLIST_NAMES),
             color = titleColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1112,7 +1122,8 @@ internal fun NewShelfCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .zoneFrame(SurfaceZone.CARDS, zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
+                        .clip(zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -1137,7 +1148,7 @@ internal fun NewShelfCard(
         Spacer(Modifier.height(10.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.inZone(FontZone.PLAYLIST_NAMES),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1164,7 +1175,8 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp)),
+            .zoneFrame(SurfaceZone.CARDS, zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
+                        .clip(zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp))),
         contentAlignment = Alignment.Center,
     ) {
         MeshGradientBackground(
@@ -1206,7 +1218,8 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .zoneFrame(SurfaceZone.CARDS, zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
+                        .clip(zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp))),
                     contentAlignment = Alignment.Center,
                 ) {
                     MeshGradientBackground(
@@ -1248,8 +1261,9 @@ internal fun ShelfCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .thumbnailBorder(RoundedCornerShape(12.dp))
+                        .zoneFrame(SurfaceZone.CARDS, zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
+                        .clip(zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
+                        .thumbnailBorder(zoneShape(SurfaceZone.CARDS, RoundedCornerShape(12.dp)))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 ) {
                     AsyncImage(
@@ -1278,7 +1292,7 @@ internal fun ShelfCard(
             }
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.inZone(FontZone.PLAYLIST_NAMES),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -1,0 +1,243 @@
+package com.music.bitchord.ui.screens
+
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.R
+import com.music.bitchord.data.settings.PersonalizationStore
+import com.music.bitchord.ui.icons.SfIcons
+import com.music.bitchord.ui.theme.FontZone
+import com.music.bitchord.ui.theme.SurfaceStyle
+import com.music.bitchord.ui.theme.SurfaceZone
+import com.music.bitchord.ui.theme.fontFamilyOf
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+private class Choice(val label: String, val selected: Boolean, val font: FontFamily? = null, val pick: () -> Unit)
+
+/** The "Extra personalization" page. */
+@Composable
+internal fun PersonalizationSettings() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val state by PersonalizationStore.state.collectAsStateWithLifecycle()
+    // What the open dialog is choosing for; null while closed.
+    var fontTarget by remember { mutableStateOf<Target?>(null) }
+    var styleTarget by remember { mutableStateOf<SurfaceZone?>(null) }
+    var deleting by remember { mutableStateOf(false) }
+
+    fun toast(message: Int) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            if (!PersonalizationStore.setWallpaper(context, uri)) toast(R.string.personalization_photo_error)
+        }
+    }
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            if (!PersonalizationStore.importFont(context, uri)) toast(R.string.personalization_font_error)
+        }
+    }
+
+    SettingsGroup(header = stringResource(R.string.personalization_background)) {
+        SettingsRow(
+            icon = SfIcons.Appearance,
+            title = stringResource(R.string.personalization_choose_photo),
+            onClick = {
+                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+        )
+        if (state.wallpaper != null) {
+            RowDivider()
+            SliderRow(
+                icon = SfIcons.Appearance,
+                title = stringResource(R.string.personalization_dim),
+                value = "${(state.wallpaperDim * 100).roundToInt()} %",
+                sliderValue = state.wallpaperDim,
+                onSliderValue = PersonalizationStore::setDim,
+                valueRange = 0f..0.85f,
+                steps = 0,
+            )
+            RowDivider()
+            SettingsRow(
+                title = stringResource(R.string.personalization_remove_photo),
+                onClick = PersonalizationStore::clearWallpaper,
+            )
+        }
+    }
+
+    SettingsGroup(
+        header = stringResource(R.string.personalization_fonts),
+        footer = stringResource(R.string.personalization_fonts_footer),
+    ) {
+        SettingsRow(
+            icon = SfIcons.Download,
+            title = stringResource(R.string.personalization_import_font),
+            onClick = { fontPicker.launch(arrayOf("*/*")) },
+        )
+        Target.all.forEach { target ->
+            RowDivider()
+            val current = if (target.zone == null) state.generalFont else state.zoneFonts[target.zone]
+            SettingsRow(
+                title = stringResource(target.label),
+                value = current?.substringBeforeLast('.') ?: stringResource(
+                    if (target.zone == null) R.string.personalization_original else R.string.personalization_as_general,
+                ),
+                onClick = { fontTarget = target },
+            )
+        }
+        if (state.importedFonts.isNotEmpty()) {
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.personalization_delete_font), onClick = { deleting = true })
+        }
+    }
+
+    SettingsGroup(
+        header = stringResource(R.string.personalization_designs),
+        footer = stringResource(R.string.personalization_designs_footer),
+    ) {
+        SurfaceZone.entries.forEachIndexed { index, zone ->
+            if (index > 0) RowDivider()
+            SettingsRow(
+                title = stringResource(zone.label),
+                value = stringResource((state.styles[zone] ?: SurfaceStyle.ORIGINAL).label),
+                onClick = { styleTarget = zone },
+            )
+        }
+    }
+
+    fontTarget?.let { target ->
+        val zone = target.zone
+        val current = if (zone == null) state.generalFont else state.zoneFonts[zone]
+        fun pick(name: String?) {
+            if (zone == null) PersonalizationStore.setGeneralFont(name)
+            else PersonalizationStore.setZoneFont(zone, name)
+        }
+        val none = stringResource(
+            if (zone == null) R.string.personalization_original else R.string.personalization_as_general,
+        )
+        ChoiceDialog(
+            title = stringResource(target.label),
+            choices = listOf(Choice(none, current == null) { pick(null) }) +
+                state.importedFonts.map { name ->
+                    Choice(name.substringBeforeLast('.'), current == name, fontFamilyOf(name)) { pick(name) }
+                },
+            onDismiss = { fontTarget = null },
+        )
+    }
+    styleTarget?.let { zone ->
+        ChoiceDialog(
+            title = stringResource(zone.label),
+            choices = SurfaceStyle.entries.map { style ->
+                Choice(stringResource(style.label), (state.styles[zone] ?: SurfaceStyle.ORIGINAL) == style) {
+                    PersonalizationStore.setStyle(zone, style)
+                }
+            },
+            onDismiss = { styleTarget = null },
+        )
+    }
+    if (deleting) {
+        ChoiceDialog(
+            title = stringResource(R.string.personalization_delete_font),
+            choices = state.importedFonts.map { name ->
+                Choice(name, false) { PersonalizationStore.deleteFont(name) }
+            },
+            onDismiss = { deleting = false },
+        )
+    }
+}
+
+@Composable
+private fun ChoiceDialog(title: String, choices: List<Choice>, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                choices.forEach { choice ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable {
+                                choice.pick()
+                                onDismiss()
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = choice.selected, onClick = null)
+                        Text(
+                            text = choice.label,
+                            fontFamily = choice.font,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+/** A font slot: a null [zone] is the whole app. */
+private class Target(val zone: FontZone?, val label: Int) {
+    companion object {
+        val all = listOf(Target(null, R.string.personalization_font_general)) + FontZone.entries.map { zone ->
+            Target(
+                zone,
+                when (zone) {
+                    FontZone.SCREEN_TITLES -> R.string.personalization_font_screen_titles
+                    FontZone.SECTION_HEADINGS -> R.string.personalization_font_headings
+                    FontZone.PLAYLIST_NAMES -> R.string.personalization_font_playlists
+                    FontZone.SONG_TITLES -> R.string.personalization_font_songs
+                    FontZone.NAV_LABELS -> R.string.personalization_font_nav
+                },
+            )
+        }
+    }
+}
+
+private val SurfaceZone.label: Int
+    get() = when (this) {
+        SurfaceZone.CARDS -> R.string.personalization_zone_cards
+        SurfaceZone.ROWS -> R.string.personalization_zone_rows
+        SurfaceZone.CHIPS -> R.string.personalization_zone_chips
+        SurfaceZone.NAV_BAR -> R.string.personalization_zone_nav
+    }
+
+private val SurfaceStyle.label: Int
+    get() = when (this) {
+        SurfaceStyle.ORIGINAL -> R.string.personalization_original
+        SurfaceStyle.GOTHIC -> R.string.personalization_style_gothic
+        SurfaceStyle.FRUTIGER_AERO -> R.string.personalization_style_aero
+        SurfaceStyle.GLASS -> R.string.personalization_style_glass
+        SurfaceStyle.Y2K_PINK -> R.string.personalization_style_y2k
+    }

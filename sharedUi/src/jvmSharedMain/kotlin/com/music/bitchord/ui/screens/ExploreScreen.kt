@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.zonePanel
+import com.music.bitchord.ui.theme.zoneFrame
+import com.music.bitchord.ui.theme.zoneShape
+import com.music.bitchord.ui.theme.SurfaceZone
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -86,7 +92,7 @@ fun ExploreScreen(
                     item {
                         Text(
                             text = stringResource(Res.string.explore),
-                            style = MaterialTheme.typography.displayLarge,
+                            style = MaterialTheme.typography.displayLarge.inZone(FontZone.SCREEN_TITLES),
                             color = MaterialTheme.colorScheme.onBackground,
                             // 14dp under the title, the same gap Library leaves
                             // above its first card (8dp title + 6dp Replay row).
@@ -154,7 +160,8 @@ private fun MoodGenreCard(
         item = item,
         modifier = modifier
             .aspectRatio(MOOD_CARD_ASPECT)
-            .clip(MOOD_CARD_SHAPE)
+            .zoneFrame(SurfaceZone.CARDS, zoneShape(SurfaceZone.CARDS, MOOD_CARD_SHAPE))
+            .clip(zoneShape(SurfaceZone.CARDS, MOOD_CARD_SHAPE))
             .clickable(onClick = onClick),
     )
 }
@@ -324,7 +331,7 @@ fun MoodGenrePlaylistsScreen(
         item {
             Text(
                 text = title,
-                style = MaterialTheme.typography.displayLarge,
+                style = MaterialTheme.typography.displayLarge.inZone(FontZone.SCREEN_TITLES),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.LocalPersonalization
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import com.music.bitchord.ui.components.trackArtSize
 import android.os.Build
 import com.music.bitchord.R
@@ -437,10 +440,26 @@ fun DetailScreen(
             if (signature != null) return@LaunchedEffect
         }
     }
-    val palette = rememberArtworkPalette(
+    val artworkPalette = rememberArtworkPalette(
         imageUrl = appleArt?.heroUrl ?: page.thumbnailUrl,
         keyColors = if (disableArtistVideo) appleArt?.stillKeyColors else appleArt?.keyColors(),
     )
+    // Over the listener's wallpaper the page keeps the theme's own inks: the
+    // artwork's were picked against a wash that is no longer painted.
+    val hasWallpaper = LocalPersonalization.current.hasWallpaper
+    val palette = if (hasWallpaper) {
+        artworkPalette.copy(
+            background = MaterialTheme.colorScheme.background,
+            wash = MaterialTheme.colorScheme.background,
+            onBackground = MaterialTheme.colorScheme.onBackground,
+            onBackgroundVariant = MaterialTheme.colorScheme.onSurfaceVariant,
+            accent = MaterialTheme.colorScheme.primary,
+            elevated = MaterialTheme.colorScheme.surfaceVariant,
+            divider = MaterialTheme.colorScheme.outline,
+        )
+    } else {
+        artworkPalette
+    }
 
     // Narrowing the running order in place — the release equivalent of the
     // filter box on the Local Music tab, and the one thing a long track list
@@ -1060,7 +1079,7 @@ private fun ReleaseHeader(
         Spacer(Modifier.height(20.dp))
         Text(
             text = page.title,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMedium.inZone(FontZone.PLAYLIST_NAMES),
             color = palette.onBackground,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -1503,6 +1522,7 @@ private fun PageBackground(
     heroUrl: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    val hasWallpaper = LocalPersonalization.current.hasWallpaper
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     // Not under a canvas: a still blurred over the foot of a moving clip would
     // freeze the bottom of the video into the wrong picture.
@@ -1515,7 +1535,22 @@ private fun PageBackground(
             Modifier
                 .fillMaxWidth()
                 .height(artHeight)
-                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) },
+                .offset { IntOffset(0, listState.headerTop(artHeight.toPx()).roundToInt()) }
+                .then(
+                    if (hasWallpaper) {
+                        Modifier
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(
+                                    Brush.verticalGradient(0.6f to Color.Black, 1f to Color.Transparent),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             AsyncImage(
                 model = art,
@@ -1566,7 +1601,7 @@ private fun PageBackground(
             // left where the artwork stops. Eased rather than run straight: a
             // gradient that changes slope at a stop shows a line at that stop,
             // however close the colours either side of it are.
-            Box(
+            if (!hasWallpaper) Box(
                 Modifier
                     .matchParentSize()
                     .background(

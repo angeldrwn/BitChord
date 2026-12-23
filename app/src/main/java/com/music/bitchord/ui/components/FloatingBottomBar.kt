@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.zonePanel
+import com.music.bitchord.ui.theme.SurfaceZone
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
@@ -131,6 +135,7 @@ internal val TAB_ICON_SIZE = 28.dp
 @Composable
 internal fun tabLabelStyle(): TextStyle =
     MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.5.sp)
+        .inZone(FontZone.NAV_LABELS)
 
 /**
  * The spring the selection indicator and the tab glyphs both travel on.
@@ -268,6 +273,7 @@ fun FloatingBottomBar(
                 },
             )
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
+            .zonePanel(SurfaceZone.NAV_BAR, pillShape)
             .padding(horizontal = PILL_INSET, vertical = PILL_INSET),
     ) {
         if (tabWidthPx > 0f) {

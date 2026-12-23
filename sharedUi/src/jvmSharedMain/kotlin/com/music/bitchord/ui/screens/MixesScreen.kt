@@ -1,5 +1,11 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.zonePanel
+import com.music.bitchord.ui.theme.zoneFrame
+import com.music.bitchord.ui.theme.zoneShape
+import com.music.bitchord.ui.theme.SurfaceZone
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -106,7 +112,7 @@ fun MixesScreen(
                 item(key = "title") {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.displayLarge,
+                        style = MaterialTheme.typography.displayLarge.inZone(FontZone.SCREEN_TITLES),
                         color = MaterialTheme.colorScheme.onBackground,
                         // Explore's exact spacing, so the heading stays put when
                         // switching between the tabs that carry one.
@@ -221,10 +227,11 @@ private fun StationTile(
     onLongPress: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(TILE_CORNER)
+    val shape = zoneShape(SurfaceZone.CARDS, RoundedCornerShape(TILE_CORNER))
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .zoneFrame(SurfaceZone.CARDS, shape)
             .clip(shape)
             .thumbnailBorder(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -269,7 +276,7 @@ private fun StationTile(
             }
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.inZone(FontZone.PLAYLIST_NAMES),
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 textAlign = TextAlign.Center,
@@ -344,7 +351,7 @@ private fun FeatureCard(
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.inZone(FontZone.PLAYLIST_NAMES),
                 color = palette.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

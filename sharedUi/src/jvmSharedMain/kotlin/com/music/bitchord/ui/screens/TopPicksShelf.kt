@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.zonePanel
+import com.music.bitchord.ui.theme.zoneFrame
+import com.music.bitchord.ui.theme.zoneShape
+import com.music.bitchord.ui.theme.SurfaceZone
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -287,8 +291,9 @@ private fun TopPickCard(
     Box(
         modifier = modifier
             .aspectRatio(TOP_PICK_RATIO)
-            .clip(TopPickShape)
-            .thumbnailBorder(TopPickShape)
+            .zoneFrame(SurfaceZone.CARDS, zoneShape(SurfaceZone.CARDS, TopPickShape))
+            .clip(zoneShape(SurfaceZone.CARDS, TopPickShape))
+            .thumbnailBorder(zoneShape(SurfaceZone.CARDS, TopPickShape))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .longPressMenuClickable(onClick = { onClick(pick, text.title) }, onLongClick = longPress)
             .contextClick(longPress),

@@ -2,7 +2,7 @@ name: Personalizacion
 
 on:
   push:
-    branches: [main]
+    branches: [main, bitchord-112]
   workflow_dispatch:
 
 jobs:
@@ -15,8 +15,15 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
+      # The same debug key from build to build, so a new APK installs over the last.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: debug-keystore-v1
       - run: chmod +x gradlew
       - run: ./gradlew :app:assembleDevDebug
+      - run: ./gradlew :app:testDevDebugUnitTest
+        if: github.ref != 'refs/heads/main'
       - uses: actions/upload-artifact@v4
         with:
           name: bitchord-personalizado

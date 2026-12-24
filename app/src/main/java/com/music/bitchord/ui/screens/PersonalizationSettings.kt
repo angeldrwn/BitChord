@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.IosSwitch
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -52,6 +53,7 @@ internal fun PersonalizationSettings() {
     var fontTarget by remember { mutableStateOf<Target?>(null) }
     var styleTarget by remember { mutableStateOf<SurfaceZone?>(null) }
     var deleting by remember { mutableStateOf(false) }
+    var styleAll by remember { mutableStateOf(false) }
 
     fun toast(message: Int) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 
@@ -84,6 +86,15 @@ internal fun PersonalizationSettings() {
                 onSliderValue = PersonalizationStore::setDim,
                 valueRange = 0f..0.85f,
                 steps = 0,
+            )
+            RowDivider()
+            SettingsRow(
+                title = stringResource(R.string.personalization_tint),
+                subtitle = stringResource(R.string.personalization_tint_subtitle),
+                trailing = {
+                    IosSwitch(checked = state.tintApp, onCheckedChange = PersonalizationStore::setTintApp)
+                },
+                onClick = { PersonalizationStore.setTintApp(!state.tintApp) },
             )
             RowDivider()
             SettingsRow(
@@ -123,8 +134,12 @@ internal fun PersonalizationSettings() {
         header = stringResource(R.string.personalization_designs),
         footer = stringResource(R.string.personalization_designs_footer),
     ) {
-        SurfaceZone.entries.forEachIndexed { index, zone ->
-            if (index > 0) RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.personalization_style_all),
+            onClick = { styleAll = true },
+        )
+        SurfaceZone.entries.forEach { zone ->
+            RowDivider()
             SettingsRow(
                 title = stringResource(zone.label),
                 value = stringResource((state.styles[zone] ?: SurfaceStyle.ORIGINAL).label),
@@ -161,6 +176,17 @@ internal fun PersonalizationSettings() {
                 }
             },
             onDismiss = { styleTarget = null },
+        )
+    }
+    if (styleAll) {
+        ChoiceDialog(
+            title = stringResource(R.string.personalization_style_all),
+            choices = SurfaceStyle.entries.map { style ->
+                Choice(stringResource(style.label), false) {
+                    SurfaceZone.entries.forEach { PersonalizationStore.setStyle(it, style) }
+                }
+            },
+            onDismiss = { styleAll = false },
         )
     }
     if (deleting) {
@@ -236,6 +262,7 @@ private val SurfaceZone.label: Int
 private val SurfaceStyle.label: Int
     get() = when (this) {
         SurfaceStyle.ORIGINAL -> R.string.personalization_original
+        SurfaceStyle.SHELF -> R.string.personalization_style_shelf
         SurfaceStyle.GOTHIC -> R.string.personalization_style_gothic
         SurfaceStyle.FRUTIGER_AERO -> R.string.personalization_style_aero
         SurfaceStyle.GLASS -> R.string.personalization_style_glass

@@ -1,5 +1,10 @@
 package com.music.bitchord.ui.theme
 
+import com.music.bitchord.ui.story.StoryStudioHost
+import androidx.core.graphics.ColorUtils
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,23 +35,71 @@ fun PersonalizedTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     val state by PersonalizationStore.state.collectAsStateWithLifecycle()
     val general = remember(state.generalFont) { state.generalFont?.let(::fontFamilyOf) }
     val zoneFonts = remember(state.zoneFonts) { state.zoneFonts.mapValues { fontFamilyOf(it.value) } }
-    val personalization = Personalization(zoneFonts, state.styles, state.wallpaper != null)
-    BitChordTheme(darkTheme = darkTheme, font = appFont, fontOverride = general) {
-        CompositionLocalProvider(LocalPersonalization provides personalization, content = content)
+    val tint = state.wallpaperTint?.takeIf { state.tintApp && state.wallpaper != null }
+    val colors = remember(tint, darkTheme) { tint?.let { tintedColors(it, darkTheme) } }
+    // The player sets its own type in white, so its veil is always the dark one.
+    val playerVeil = remember(tint) { tint?.let { shade(it, 0.55f, 0.08f) } ?: Color.Black }
+    val personalization = Personalization(
+        fonts = zoneFonts,
+        styles = state.styles,
+        hasWallpaper = state.wallpaper != null,
+        playerWallpaper = state.wallpaper,
+        playerVeil = playerVeil.copy(alpha = state.wallpaperDim.coerceAtLeast(MIN_PLAYER_DIM)),
+    )
+    BitChordTheme(darkTheme = darkTheme, font = appFont, fontOverride = general, colorsOverride = colors) {
+        CompositionLocalProvider(LocalPersonalization provides personalization) {
+            content()
+            StoryStudioHost()
+        }
     }
 }
 
-/**
- * The theme as it ships, for the player, its queue and the now playing bar,
- * which personalization leaves alone.
- */
-@Composable
-fun OriginalLook(content: @Composable () -> Unit) {
-    val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    BitChordTheme(darkTheme = dark, font = appFont) {
-        CompositionLocalProvider(LocalPersonalization provides Personalization(), content = content)
-    }
+private const val MIN_PLAYER_DIM = 0.45f
+
+/** [tint]'s hue at [lightness], keeping [saturation] of its own colourfulness. */
+private fun shade(tint: Int, saturation: Float, lightness: Float): Color {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(tint, hsl)
+    hsl[1] = (hsl[1] * saturation).coerceIn(0f, 1f)
+    hsl[2] = lightness
+    return Color(ColorUtils.HSLToColor(hsl))
+}
+
+/** The whole scheme drawn from the wallpaper's dominant colour. */
+private fun tintedColors(tint: Int, dark: Boolean): ColorScheme {
+    fun c(saturation: Float, ifDark: Float, ifLight: Float) = shade(tint, saturation, if (dark) ifDark else ifLight)
+    val background = c(0.6f, 0.07f, 0.96f)
+    val surface = c(0.55f, 0.11f, 0.93f)
+    val variant = c(0.5f, 0.18f, 0.88f)
+    val ink = c(0.3f, 0.97f, 0.08f)
+    val softInk = c(0.35f, 0.74f, 0.32f)
+    val accent = c(0.95f, 0.76f, 0.32f)
+    val onAccent = c(0.9f, 0.10f, 0.98f)
+    val line = c(0.45f, 0.28f, 0.80f)
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = accent,
+        onPrimary = onAccent,
+        primaryContainer = variant,
+        onPrimaryContainer = ink,
+        secondary = accent,
+        onSecondary = onAccent,
+        secondaryContainer = variant,
+        onSecondaryContainer = ink,
+        background = background,
+        onBackground = ink,
+        surface = surface,
+        onSurface = ink,
+        surfaceVariant = variant,
+        onSurfaceVariant = softInk,
+        surfaceContainerLowest = background,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = variant,
+        surfaceContainerHighest = variant,
+        outline = line,
+        outlineVariant = line,
+    )
 }
 
 /** The wallpaper cropped to fill, under a veil of [veil] so text stays readable. */

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -169,11 +170,13 @@ fun BitChordTheme(
     font: AppFont = AppFont.DEFAULT,
     /** A font of the listener's own for the whole app. */
     fontOverride: FontFamily? = null,
+    /** Colours drawn from the listener's wallpaper, over the shipped schemes. */
+    colorsOverride: ColorScheme? = null,
     content: @Composable () -> Unit,
 ) {
     val isPersian = LocalConfiguration.current.locales.get(0)?.language == "fa"
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = colorsOverride ?: if (darkTheme) DarkColors else LightColors,
         typography = when {
             fontOverride != null -> BitChordTypography.withFamily(fontOverride)
             isPersian -> VazirmatnTypography

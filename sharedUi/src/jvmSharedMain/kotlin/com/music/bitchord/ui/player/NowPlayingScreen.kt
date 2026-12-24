@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.PlayerWallpaper
+import com.music.bitchord.ui.theme.LocalPersonalization
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
@@ -2572,48 +2574,57 @@ fun NowPlayingScreen(
                         else -> PlayerPane.Main
                     },
                     background = { backgroundModifier ->
-                        // The whole screen is the sheets' frost source: there is
-                        // no full-bleed banner here to be it instead.
-                        if (!landscapeThemedBackdrop) {
-                            fullArtworkBlurContent(
+                        if (LocalPersonalization.current.playerWallpaper != null) {
+                            PlayerWallpaper(
                                 backgroundModifier
                                     .recordBackdrop(backdropLayer)
                                     .hazeSource(playerHaze)
                                     .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
                             )
                         } else {
-                            Box(
-                                backgroundModifier
-                                    .recordBackdrop(backdropLayer)
-                                    .hazeSource(playerHaze),
-                            ) {
-                                val queueFrost = if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier
-                                if (landscapeLegacyBackdrop) {
-                                    LegacyMeshBackdrop(
-                                        ambient = ambient,
-                                        entry = coverEntry,
-                                        imageUrl = remoteArt,
-                                        canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
-                                        canvasKey = ambientCanvasKey,
-                                        trackKey = song.videoId,
-                                        modifier = Modifier.fillMaxSize().then(queueFrost),
-                                    )
-                                } else {
-                                    PlayerMeshBackdrop(
-                                        ambient = ambient,
-                                        entry = coverEntry,
-                                        trackKey = song.videoId,
-                                        imageUrl = remoteArt,
-                                        canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
-                                        canvasKey = ambientCanvasKey,
-                                        modifier = Modifier.fillMaxSize().then(queueFrost),
-                                        seamTarget = { 0.dp },
-                                        // Whole until the blurred cover has covered it.
-                                        alpha = { if (landscapeBlurAlpha >= 1f) 0f else 1f },
-                                    )
-                                    fullArtworkBlurContent(
-                                        queueFrost.graphicsLayer { alpha = landscapeBlurAlpha },
-                                    )
+                            // The whole screen is the sheets' frost source: there is
+                            // no full-bleed banner here to be it instead.
+                            if (!landscapeThemedBackdrop) {
+                                fullArtworkBlurContent(
+                                    backgroundModifier
+                                        .recordBackdrop(backdropLayer)
+                                        .hazeSource(playerHaze)
+                                        .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
+                                )
+                            } else {
+                                Box(
+                                    backgroundModifier
+                                        .recordBackdrop(backdropLayer)
+                                        .hazeSource(playerHaze),
+                                ) {
+                                    val queueFrost = if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier
+                                    if (landscapeLegacyBackdrop) {
+                                        LegacyMeshBackdrop(
+                                            ambient = ambient,
+                                            entry = coverEntry,
+                                            imageUrl = remoteArt,
+                                            canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
+                                            canvasKey = ambientCanvasKey,
+                                            trackKey = song.videoId,
+                                            modifier = Modifier.fillMaxSize().then(queueFrost),
+                                        )
+                                    } else {
+                                        PlayerMeshBackdrop(
+                                            ambient = ambient,
+                                            entry = coverEntry,
+                                            trackKey = song.videoId,
+                                            imageUrl = remoteArt,
+                                            canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
+                                            canvasKey = ambientCanvasKey,
+                                            modifier = Modifier.fillMaxSize().then(queueFrost),
+                                            seamTarget = { 0.dp },
+                                            // Whole until the blurred cover has covered it.
+                                            alpha = { if (landscapeBlurAlpha >= 1f) 0f else 1f },
+                                        )
+                                        fullArtworkBlurContent(
+                                            queueFrost.graphicsLayer { alpha = landscapeBlurAlpha },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -3033,63 +3044,71 @@ fun NowPlayingScreen(
                         .recordBackdrop(backdropLayer)
                         .hazeSource(playerHaze, zIndex = -1f),
                 ) {
-                    if (legacyMeshBackdrop) {
-                        // v1.5's backdrop, restored verbatim: no seam, because the blobs
-                        // are not anchored to anything on screen — they fill the player and
-                        // the artwork simply sits on top of them. Keyed on the track, so
-                        // they drift when the player opens and on every skip, then rest.
-                        LegacyMeshBackdrop(
-                            ambient = ambient,
-                            entry = coverEntry,
-                            imageUrl = remoteArt,
-                            canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
-                            canvasKey = ambientCanvasKey,
-                            trackKey = song.videoId,
-                            modifier = Modifier
+                    if (LocalPersonalization.current.playerWallpaper != null) {
+                        PlayerWallpaper(
+                            Modifier
+                                .fillMaxSize()
+                                .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier),
+                        )
+                    } else {
+                        if (legacyMeshBackdrop) {
+                            // v1.5's backdrop, restored verbatim: no seam, because the blobs
+                            // are not anchored to anything on screen — they fill the player and
+                            // the artwork simply sits on top of them. Keyed on the track, so
+                            // they drift when the player opens and on every skip, then rest.
+                            LegacyMeshBackdrop(
+                                ambient = ambient,
+                                entry = coverEntry,
+                                imageUrl = remoteArt,
+                                canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
+                                canvasKey = ambientCanvasKey,
+                                trackKey = song.videoId,
+                                modifier = Modifier
+                                    .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
+                                    .graphicsLayer { alpha = 1f - fullArtworkBackdropAlpha },
+                            )
+                        }
+                        if (artworkMeshBackdrop) {
+                            // Hung from where the picture stops, so the screen carries on in
+                            // the colours the artwork ended in: the banner's bottom edge, or
+                            // a portrait clip's or its still's. Left there as the player
+                            // collapses rather than following the sleeve down, since above
+                            // the seam the mesh holds one colour, so a seam left behind a
+                            // collapsed sleeve shows nothing at all.
+                            //
+                            // Stays mounted under a full-screen Spotify Canvas, undrawn, for
+                            // a panel opening over it to find ready.
+                            PlayerMeshBackdrop(
+                                ambient = ambient,
+                                entry = coverEntry,
+                                trackKey = song.videoId,
+                                imageUrl = remoteArt,
+                                canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
+                                canvasKey = ambientCanvasKey,
+                                modifier = if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier,
+                                seamTarget = {
+                                    val stillBottom = stillBottomPx()
+                                    when {
+                                        clipPortrait -> clipBottom
+                                        stillBottom > 0f -> with(density) { stillBottom.toDp() }
+                                        heroMode -> heroHeight
+                                        else -> 0.dp
+                                    }
+                                },
+                                // Whole until the blurred cover has covered it, rather than
+                                // the two fading through each other and dipping toward the
+                                // black beneath, and out of the frame altogether after that.
+                                alpha = {
+                                    if (spotifyCanvasPresentation || fullArtworkBackdropAlpha >= 1f) 0f else 1f
+                                },
+                            )
+                        }
+                        fullArtworkBlurContent(
+                            Modifier
                                 .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
-                                .graphicsLayer { alpha = 1f - fullArtworkBackdropAlpha },
+                                .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                         )
                     }
-                    if (artworkMeshBackdrop) {
-                        // Hung from where the picture stops, so the screen carries on in
-                        // the colours the artwork ended in: the banner's bottom edge, or
-                        // a portrait clip's or its still's. Left there as the player
-                        // collapses rather than following the sleeve down, since above
-                        // the seam the mesh holds one colour, so a seam left behind a
-                        // collapsed sleeve shows nothing at all.
-                        //
-                        // Stays mounted under a full-screen Spotify Canvas, undrawn, for
-                        // a panel opening over it to find ready.
-                        PlayerMeshBackdrop(
-                            ambient = ambient,
-                            entry = coverEntry,
-                            trackKey = song.videoId,
-                            imageUrl = remoteArt,
-                            canvasFrame = { canvasFrame.takeIf { canvasOwnsAmbient } },
-                            canvasKey = ambientCanvasKey,
-                            modifier = if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier,
-                            seamTarget = {
-                                val stillBottom = stillBottomPx()
-                                when {
-                                    clipPortrait -> clipBottom
-                                    stillBottom > 0f -> with(density) { stillBottom.toDp() }
-                                    heroMode -> heroHeight
-                                    else -> 0.dp
-                                }
-                            },
-                            // Whole until the blurred cover has covered it, rather than
-                            // the two fading through each other and dipping toward the
-                            // black beneath, and out of the frame altogether after that.
-                            alpha = {
-                                if (spotifyCanvasPresentation || fullArtworkBackdropAlpha >= 1f) 0f else 1f
-                            },
-                        )
-                    }
-                    fullArtworkBlurContent(
-                        Modifier
-                            .then(if (!frostOff) Modifier.hazeSource(queueHaze, zIndex = -1f) else Modifier)
-                            .graphicsLayer { alpha = fullArtworkBackdropAlpha },
-                    )
                 }
 
                 // Mount once, behind the controls. A known portrait aspect changes the

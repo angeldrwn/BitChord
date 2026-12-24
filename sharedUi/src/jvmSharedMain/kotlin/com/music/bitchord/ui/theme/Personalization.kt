@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.theme
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,7 +32,7 @@ enum class FontZone { SCREEN_TITLES, SECTION_HEADINGS, PLAYLIST_NAMES, SONG_TITL
 /** The parts of a page that can take a design of their own. */
 enum class SurfaceZone { CARDS, ROWS, CHIPS, NAV_BAR }
 
-enum class SurfaceStyle { ORIGINAL, GOTHIC, FRUTIGER_AERO, GLASS, Y2K_PINK }
+enum class SurfaceStyle { ORIGINAL, SHELF, GOTHIC, FRUTIGER_AERO, GLASS, Y2K_PINK }
 
 /**
  * What the listener chose under "Extra personalization". The default changes
@@ -34,9 +42,37 @@ data class Personalization(
     val fonts: Map<FontZone, FontFamily> = emptyMap(),
     val styles: Map<SurfaceZone, SurfaceStyle> = emptyMap(),
     val hasWallpaper: Boolean = false,
+    /** Drawn in place of the player's artwork colours, under [playerVeil]. */
+    val playerWallpaper: ImageBitmap? = null,
+    val playerVeil: Color = Color.Transparent,
 )
 
 val LocalPersonalization = staticCompositionLocalOf { Personalization() }
+
+/** The wallpaper as the player's backdrop, cropped to fill. */
+@Composable
+fun PlayerWallpaper(modifier: Modifier = Modifier) {
+    val personal = LocalPersonalization.current
+    val image = personal.playerWallpaper ?: return
+    Box(
+        modifier.drawBehind {
+            val scale = maxOf(size.width / image.width, size.height / image.height)
+            val width = (image.width * scale).roundToInt()
+            val height = (image.height * scale).roundToInt()
+            clipRect {
+                drawImage(
+                    image = image,
+                    dstOffset = IntOffset(
+                        ((size.width - width) / 2).roundToInt(),
+                        ((size.height - height) / 2).roundToInt(),
+                    ),
+                    dstSize = IntSize(width, height),
+                )
+                drawRect(personal.playerVeil)
+            }
+        },
+    )
+}
 
 /** This style in [zone]'s own font, if it has one. */
 @Composable
@@ -54,6 +90,7 @@ private fun styleOf(zone: SurfaceZone): SurfaceStyle =
 @Composable
 fun zoneShape(zone: SurfaceZone, original: Shape): Shape = when (styleOf(zone)) {
     SurfaceStyle.ORIGINAL -> original
+    SurfaceStyle.SHELF -> RoundedCornerShape(14.dp)
     SurfaceStyle.GOTHIC -> CutCornerShape(10.dp)
     SurfaceStyle.FRUTIGER_AERO -> RoundedCornerShape(16.dp)
     SurfaceStyle.GLASS -> RoundedCornerShape(20.dp)
@@ -62,8 +99,14 @@ fun zoneShape(zone: SurfaceZone, original: Shape): Shape = when (styleOf(zone)) 
 
 private class Look(val fill: Brush, val gloss: Brush?, val edge: Brush)
 
-private fun lookOf(style: SurfaceStyle, dark: Boolean): Look? = when (style) {
+private fun lookOf(style: SurfaceStyle, dark: Boolean, panel: Color, accent: Color): Look? = when (style) {
     SurfaceStyle.ORIGINAL -> null
+    // A profile's shelf: a soft panel of the theme's own colour with a fine rim.
+    SurfaceStyle.SHELF -> Look(
+        fill = SolidColor(panel.copy(alpha = 0.72f)),
+        gloss = null,
+        edge = SolidColor(accent.copy(alpha = 0.45f)),
+    )
     SurfaceStyle.GOTHIC -> Look(
         fill = Brush.verticalGradient(
             listOf(
@@ -101,7 +144,12 @@ private fun lookOf(style: SurfaceStyle, dark: Boolean): Look? = when (style) {
 /** A panel behind the content: rows, chips and the tab bar. */
 @Composable
 fun Modifier.zonePanel(zone: SurfaceZone, shape: Shape): Modifier {
-    val look = lookOf(styleOf(zone), MaterialTheme.colorScheme.background.luminance() < 0.5f) ?: return this
+    val look = lookOf(
+        styleOf(zone),
+        MaterialTheme.colorScheme.background.luminance() < 0.5f,
+        MaterialTheme.colorScheme.surfaceVariant,
+        MaterialTheme.colorScheme.primary,
+    ) ?: return this
     return clip(shape)
         .drawWithContent {
             drawRect(look.fill)
@@ -115,7 +163,12 @@ fun Modifier.zonePanel(zone: SurfaceZone, shape: Shape): Modifier {
 @Composable
 fun Modifier.zoneFrame(zone: SurfaceZone, shape: Shape): Modifier {
     val style = styleOf(zone)
-    val look = lookOf(style, MaterialTheme.colorScheme.background.luminance() < 0.5f) ?: return this
+    val look = lookOf(
+        style,
+        MaterialTheme.colorScheme.background.luminance() < 0.5f,
+        MaterialTheme.colorScheme.surfaceVariant,
+        MaterialTheme.colorScheme.primary,
+    ) ?: return this
     val width = if (style == SurfaceStyle.GOTHIC) 2.dp else 1.5.dp
     return clip(shape)
         .drawWithContent {

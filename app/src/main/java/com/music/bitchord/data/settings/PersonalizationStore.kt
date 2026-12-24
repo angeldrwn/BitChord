@@ -1,5 +1,7 @@
 package com.music.bitchord.data.settings
 
+import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Color
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -28,6 +30,9 @@ import kotlinx.coroutines.withContext
 data class PersonalizationState(
     val wallpaper: ImageBitmap? = null,
     val wallpaperDim: Float = DEFAULT_DIM,
+    /** The wallpaper's dominant colour, as ARGB. */
+    val wallpaperTint: Int? = null,
+    val tintApp: Boolean = true,
     /** File names of the imported fonts. */
     val importedFonts: List<String> = emptyList(),
     val generalFont: String? = null,
@@ -46,6 +51,7 @@ private const val MAX_FONT_BYTES = 20L * 1024 * 1024
 object PersonalizationStore {
     private const val KEY_WALLPAPER = "wallpaper"
     private const val KEY_DIM = "wallpaper_dim"
+    private const val KEY_TINT = "wallpaper_tint"
     private const val KEY_GENERAL_FONT = "font_general"
     private const val KEY_ZONE_FONT = "font_"
     private const val KEY_STYLE = "style_"
@@ -67,6 +73,7 @@ object PersonalizationStore {
         val fonts = listFonts()
         _state.value = PersonalizationState(
             wallpaperDim = prefs.getFloat(KEY_DIM, DEFAULT_DIM),
+            tintApp = prefs.getBoolean(KEY_TINT, true),
             importedFonts = fonts,
             generalFont = prefs.getString(KEY_GENERAL_FONT, null)?.takeIf { it in fonts },
             zoneFonts = FontZone.entries.mapNotNull { zone ->
@@ -80,8 +87,9 @@ object PersonalizationStore {
         val wallpaper = prefs.getString(KEY_WALLPAPER, null) ?: return
         scope.launch {
             val bitmap = withContext(Dispatchers.IO) { decode(File(root, wallpaper)) }
+            val tint = withContext(Dispatchers.Default) { bitmap?.let(::dominantColor) }
             // Unless another picture was chosen, or this one removed, meanwhile.
-            if (prefs.getString(KEY_WALLPAPER, null) == wallpaper) _state.update { it.copy(wallpaper = bitmap) }
+            if (prefs.getString(KEY_WALLPAPER, null) == wallpaper) _state.update { it.copy(wallpaper = bitmap, wallpaperTint = tint) }
         }
     }
 
@@ -106,14 +114,63 @@ object PersonalizationStore {
         val old = prefs.getString(KEY_WALLPAPER, null)
         prefs.edit().putString(KEY_WALLPAPER, name).apply()
         old?.let { File(root, it).delete() }
-        _state.update { it.copy(wallpaper = bitmap) }
+        val tint = withContext(Dispatchers.Default) { dominantColor(bitmap) }
+        _state.update { it.copy(wallpaper = bitmap, wallpaperTint = tint) }
         return true
     }
 
     fun clearWallpaper() {
         prefs.getString(KEY_WALLPAPER, null)?.let { File(root, it).delete() }
         prefs.edit().remove(KEY_WALLPAPER).apply()
-        _state.update { it.copy(wallpaper = null) }
+        _state.update { it.copy(wallpaper = null, wallpaperTint = null) }
+    }
+
+    fun setTintApp(on: Boolean) {
+        prefs.edit().putBoolean(KEY_TINT, on).apply()
+        _state.update { it.copy(tintApp = on) }
+    }
+
+    /**
+     * The colour that covers most of the picture, counting vivid pixels for
+     * more than washed out ones. A picture with no colour to speak of gives its
+     * average grey.
+     */
+    private fun dominantColor(image: ImageBitmap): Int {
+        val small = Bitmap.createScaledBitmap(image.asAndroidBitmap(), 64, 64, true)
+        val pixels = IntArray(64 * 64)
+        small.getPixels(pixels, 0, 64, 0, 0, 64, 64)
+        val bins = 24
+        val weight = FloatArray(bins)
+        val red = FloatArray(bins)
+        val green = FloatArray(bins)
+        val blue = FloatArray(bins)
+        val hsv = FloatArray(3)
+        var allRed = 0L
+        var allGreen = 0L
+        var allBlue = 0L
+        for (pixel in pixels) {
+            allRed += Color.red(pixel)
+            allGreen += Color.green(pixel)
+            allBlue += Color.blue(pixel)
+            Color.colorToHSV(pixel, hsv)
+            if (hsv[1] < 0.18f || hsv[2] < 0.15f) continue
+            val bin = (hsv[0] / 360f * bins).toInt().coerceIn(0, bins - 1)
+            val w = hsv[1] * hsv[2]
+            weight[bin] += w
+            red[bin] += Color.red(pixel) * w
+            green[bin] += Color.green(pixel) * w
+            blue[bin] += Color.blue(pixel) * w
+        }
+        val best = weight.indices.maxByOrNull { weight[it] } ?: 0
+        if (weight[best] < pixels.size * 0.01f) {
+            val grey = ((allRed + allGreen + allBlue) / (3L * pixels.size)).toInt()
+            return Color.rgb(grey, grey, grey)
+        }
+        return Color.rgb(
+            (red[best] / weight[best]).toInt(),
+            (green[best] / weight[best]).toInt(),
+            (blue[best] / weight[best]).toInt(),
+        )
     }
 
     fun setDim(dim: Float) {
@@ -177,7 +234,7 @@ object PersonalizationStore {
         _state.update { it.copy(styles = it.styles + (zone to style)) }
     }
 
-    private fun decode(file: File): ImageBitmap? = runCatching {
+    internal fun decode(file: File): ImageBitmap? = runCatching {
         val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             // ImageDecoder turns the picture the way the camera meant it.
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
@@ -185,6 +242,8 @@ object PersonalizationStore {
                 var sample = 1
                 while (longest / sample > MAX_WALLPAPER_PX) sample *= 2
                 decoder.setTargetSampleSize(sample)
+                // The pixels are read for the dominant colour and for stories.
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         } else {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

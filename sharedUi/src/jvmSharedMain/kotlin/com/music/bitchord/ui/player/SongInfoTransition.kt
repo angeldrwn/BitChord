@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.clipSides
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -197,7 +198,7 @@ internal fun SlidingSongInfo(
     modifier: Modifier = Modifier,
     content: @Composable (Song) -> Unit,
 ) {
-    Box(modifier.onSizeChanged { transition.width = it.width.toFloat() }.clipToBounds()) {
+    Box(modifier.onSizeChanged { transition.width = it.width.toFloat() }.clipSides()) {
         for (layer in transition.visibleLayers(song)) {
             key(layer.song.infoKey()) {
                 Box(Modifier.fillMaxWidth().graphicsLayer { translationX = layer.x * size.width }) {

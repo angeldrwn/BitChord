@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 
 /** What the cover in the player is dressed up as. */
-enum class PlayerDesign { ORIGINAL, VINYL, CD, CASSETTE, POLAROID, RETRO_WINDOW, ARCH, HEART }
+enum class PlayerDesign { ORIGINAL, VINYL, CD, CASSETTE, POLAROID, RETRO_WINDOW, ARCH, HEART, SIGIL }
 
 /**
  * Draws the listener's [PlayerDesign] round the cover. Only while [expanded]:
@@ -59,6 +59,7 @@ fun Modifier.playerFrame(playing: Boolean, expanded: () -> Boolean): Modifier {
             PlayerDesign.RETRO_WINDOW -> retroWindow()
             PlayerDesign.ARCH -> arch()
             PlayerDesign.HEART -> heart()
+            PlayerDesign.SIGIL -> sigil()
         }
     }
 }
@@ -213,4 +214,44 @@ private fun ContentDrawScope.heart() {
     }
     clipPath(shape) { this@heart.drawContent() }
     drawPath(shape, Color(0xFFFF8AC4), style = Stroke(w * 0.02f))
+}
+
+/**
+ * Chrome blades in the cybersigil manner: long thorns bowing round the cover.
+ * Each row is base, control, tip, control, base in the unit square, for the
+ * left half; the right half is its mirror.
+ */
+private val SIGIL_BLADES = arrayOf(
+    floatArrayOf(.115f, .52f, .03f, .30f, .13f, .03f, .07f, .30f, .138f, .48f),
+    floatArrayOf(.115f, .48f, .03f, .70f, .13f, .97f, .07f, .70f, .138f, .52f),
+    floatArrayOf(.10f, .37f, .05f, .22f, 0f, .19f, .07f, .24f, .10f, .30f),
+    floatArrayOf(.10f, .63f, .05f, .78f, 0f, .81f, .07f, .76f, .10f, .70f),
+    floatArrayOf(.11f, .47f, .05f, .47f, 0f, .50f, .05f, .53f, .11f, .53f),
+    floatArrayOf(.10f, .13f, .24f, .03f, .52f, 0f, .27f, .07f, .14f, .155f),
+    floatArrayOf(.10f, .87f, .24f, .97f, .52f, 1f, .27f, .93f, .14f, .845f),
+    floatArrayOf(.19f, .08f, .13f, .04f, .025f, .025f, .10f, .08f, .165f, .11f),
+    floatArrayOf(.19f, .92f, .13f, .96f, .025f, .975f, .10f, .92f, .165f, .89f),
+    floatArrayOf(.29f, .08f, .37f, .10f, .40f, .19f, .34f, .12f, .27f, .11f),
+    floatArrayOf(.29f, .92f, .37f, .90f, .40f, .81f, .34f, .88f, .27f, .89f),
+)
+
+private fun ContentDrawScope.sigil() {
+    val w = size.width
+    val h = size.height
+    cover(Rect(w * 0.13f, h * 0.13f, w * 0.87f, h * 0.87f))
+    val blades = Path()
+    for (mirrored in listOf(false, true)) {
+        fun x(v: Float) = w * if (mirrored) 1f - v else v
+        for (b in SIGIL_BLADES) {
+            blades.moveTo(x(b[0]), h * b[1])
+            blades.quadraticTo(x(b[2]), h * b[3], x(b[4]), h * b[5])
+            blades.quadraticTo(x(b[6]), h * b[7], x(b[8]), h * b[9])
+            blades.close()
+        }
+    }
+    drawPath(blades, Color(0x66A9B8FF), style = Stroke(w * 0.016f))
+    drawPath(
+        blades,
+        Brush.linearGradient(listOf(Color.White, Color(0xFF8D93A8), Color.White, Color(0xFF6E7488), Color.White)),
+    )
 }

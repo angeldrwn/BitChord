@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.tintedCover
+import androidx.compose.ui.unit.TextUnit
 import com.music.bitchord.ui.theme.inZone
 import com.music.bitchord.ui.theme.FontZone
 import com.music.bitchord.ui.theme.playerFrame
@@ -2673,6 +2675,7 @@ fun NowPlayingScreen(
                             onFrameCaptured = { if (landscapeThemedBackdrop && canvasOwnsAmbient) canvasFrame = it },
                             modifier = artworkModifier
                                 .playerFrame(isPlaying) { !videoMode && !docking() }
+                                .tintedCover()
                                 .then(
                                     if (dock != null) {
                                         Modifier.onGloballyPositioned { dockFrame.landscapeArt = it }
@@ -4089,7 +4092,8 @@ fun NowPlayingScreen(
                                 // card's bottom edge would have been, and firms back
                                 // up into that edge as it collapses.
                                 .artworkBottomFade(::sleeveShown, ::stillFadeFraction)
-                                .playerFrame(isPlaying) { !videoMode && !docking() && p() < 0.5f },
+                                .playerFrame(isPlaying) { !videoMode && !docking() && p() < 0.5f }
+                                .tintedCover(),
                         ) {
                             // Empty state lives on this tile, not the AsyncImage: a
                             // background *and* a painter both trying to fill the same
@@ -4527,7 +4531,10 @@ fun NowPlayingScreen(
                                         MarqueeText(
                                             text = song.title,
                                             style = MaterialTheme.typography.titleLarge.copy(
-                                                fontSize = 20.sp,
+                                                fontSize = 20.sp * LocalPersonalization.current.titleScale,
+                                                // The face's own line height, so no
+                                                // flourish is measured away.
+                                                lineHeight = TextUnit.Unspecified,
                                             ).inZone(FontZone.NOW_PLAYING),
                                             color = Color.White,
                                             enabled = scrolling,

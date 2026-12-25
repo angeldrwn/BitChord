@@ -1,5 +1,6 @@
 package com.music.bitchord.data.settings
 
+import com.music.bitchord.ui.theme.ScreenEffect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.graphics.Color
 import android.content.Context
@@ -41,6 +42,9 @@ data class PersonalizationState(
     val monochrome: Boolean = false,
     val shelves: Boolean = false,
     val playerDesign: PlayerDesign = PlayerDesign.ORIGINAL,
+    val tintCover: Boolean = true,
+    val titleScale: Float = 1f,
+    val effect: ScreenEffect = ScreenEffect.NONE,
     /** File names of the imported fonts. */
     val importedFonts: List<String> = emptyList(),
     val generalFont: String? = null,
@@ -71,12 +75,9 @@ object PersonalizationStore {
     private const val KEY_MONOCHROME = "monochrome"
     private const val KEY_SHELVES = "shelves"
     private const val KEY_PLAYER = "player_design"
-
-    /**
-     * Set while a sign-in page is on screen. A WebView drawn through an
-     * off-screen colour filter can come out black.
-     */
-    val webPageOpen = MutableStateFlow(false)
+    private const val KEY_TINT_COVER = "tint_cover"
+    private const val KEY_TITLE_SCALE = "title_scale"
+    private const val KEY_EFFECT = "effect"
 
     private lateinit var prefs: SharedPreferences
     private lateinit var root: File
@@ -102,6 +103,9 @@ object PersonalizationStore {
             shelves = prefs.getBoolean(KEY_SHELVES, false),
             playerDesign = PlayerDesign.entries.firstOrNull { it.name == prefs.getString(KEY_PLAYER, null) }
                 ?: PlayerDesign.ORIGINAL,
+            tintCover = prefs.getBoolean(KEY_TINT_COVER, true),
+            titleScale = prefs.getFloat(KEY_TITLE_SCALE, 1f),
+            effect = ScreenEffect.entries.firstOrNull { it.name == prefs.getString(KEY_EFFECT, null) } ?: ScreenEffect.NONE,
             importedFonts = fonts,
             generalFont = prefs.getString(KEY_GENERAL_FONT, null)?.takeIf { it in fonts },
             zoneFonts = FontZone.entries.mapNotNull { zone ->
@@ -302,6 +306,21 @@ object PersonalizationStore {
         _state.update { it.copy(playerDesign = design) }
     }
 
+    fun setTintCover(on: Boolean) {
+        prefs.edit().putBoolean(KEY_TINT_COVER, on).apply()
+        _state.update { it.copy(tintCover = on) }
+    }
+
+    fun setTitleScale(scale: Float) {
+        prefs.edit().putFloat(KEY_TITLE_SCALE, scale).apply()
+        _state.update { it.copy(titleScale = scale) }
+    }
+
+    fun setEffect(effect: ScreenEffect) {
+        prefs.edit().putString(KEY_EFFECT, effect.name).apply()
+        _state.update { it.copy(effect = effect) }
+    }
+
     /** A ready-made look in one tap. The photo and the fonts stay as they are. */
     fun apply(preset: ThemePreset) {
         SurfaceZone.entries.forEach { setStyle(it, preset.style) }
@@ -317,6 +336,9 @@ object PersonalizationStore {
         clearWallpaper()
         setWallpaperBlur(false)
         setTintApp(true)
+        setTintCover(true)
+        setTitleScale(1f)
+        setEffect(ScreenEffect.NONE)
         setDim(DEFAULT_DIM)
         setGeneralFont(null)
         FontZone.entries.forEach { setZoneFont(it, null) }
@@ -364,4 +386,5 @@ enum class ThemePreset(
     RETRO_PC(SurfaceStyle.RETRO_PC, PlayerDesign.RETRO_WINDOW, 0xFF00807F.toInt()),
     COQUETTE(SurfaceStyle.COQUETTE, PlayerDesign.POLAROID, 0xFFE58BA9.toInt()),
     HOLO(SurfaceStyle.HOLOGRAPHIC, PlayerDesign.CD, 0xFF9B8CFF.toInt()),
+    SIGIL(SurfaceStyle.SIGIL, PlayerDesign.SIGIL, 0xFF5B5F8A.toInt()),
 }

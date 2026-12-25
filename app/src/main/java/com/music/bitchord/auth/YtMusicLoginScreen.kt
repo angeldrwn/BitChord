@@ -1,12 +1,10 @@
 package com.music.bitchord.auth
 
-import com.music.bitchord.data.settings.PersonalizationStore
 import com.music.bitchord.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -43,9 +41,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import com.music.bitchord.data.web.QuietWebChromeClient
 
-private const val MUSIC_ORIGIN = "https://music.youtube.com"
+internal const val MUSIC_ORIGIN = "https://music.youtube.com"
 
-private const val LOGIN_URL =
+internal const val LOGIN_URL =
     "https://accounts.google.com/ServiceLogin" +
         "?ltmpl=music&service=youtube&prompt=select_account" +
     "&continue=https%3A%2F%2Fmusic.youtube.com%2F"
@@ -109,10 +107,6 @@ fun YtMusicLoginScreen(
 
     var loading by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf<String?>(null) }
-    DisposableEffect(Unit) {
-        PersonalizationStore.webPageOpen.value = true
-        onDispose { PersonalizationStore.webPageOpen.value = false }
-    }
 
     Box(modifier.fillMaxSize()) {
     AndroidView(
@@ -211,7 +205,7 @@ fun YtMusicLoginScreen(
  *   at all — and the caller should leave the screen open rather than saving
  *   something that cannot sign a request. See [AuthStore.hasApiSid].
  */
-private fun captureFrom(
+internal fun captureFrom(
     view: WebView,
     onCaptured: (CapturedSession) -> Unit,
     onUnavailable: () -> Unit,

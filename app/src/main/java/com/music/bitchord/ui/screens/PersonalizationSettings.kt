@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.ScreenEffect
 import com.music.bitchord.ui.theme.PlayerDesign
 import com.music.bitchord.data.settings.ThemePreset
 import androidx.compose.ui.graphics.toArgb
@@ -71,6 +72,7 @@ internal fun PersonalizationSettings() {
     var choosingPlayer by remember { mutableStateOf(false) }
     var choosingColor by remember { mutableStateOf(false) }
     var resetting by remember { mutableStateOf(false) }
+    var choosingEffect by remember { mutableStateOf(false) }
 
     fun toast(message: Int) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 
@@ -164,6 +166,30 @@ internal fun PersonalizationSettings() {
             value = stringResource(state.playerDesign.label),
             onClick = { choosingPlayer = true },
         )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.personalization_tint_cover),
+            trailing = {
+                IosSwitch(checked = state.tintCover, onCheckedChange = PersonalizationStore::setTintCover)
+            },
+            onClick = { PersonalizationStore.setTintCover(!state.tintCover) },
+        )
+        RowDivider()
+        SliderRow(
+            icon = SfIcons.Appearance,
+            title = stringResource(R.string.personalization_title_size),
+            value = "${(state.titleScale * 100).roundToInt()} %",
+            sliderValue = state.titleScale,
+            onSliderValue = PersonalizationStore::setTitleScale,
+            valueRange = 0.8f..2f,
+            steps = 0,
+        )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.personalization_effect),
+            value = stringResource(state.effect.label),
+            onClick = { choosingEffect = true },
+        )
     }
 
     SettingsGroup(
@@ -240,6 +266,15 @@ internal fun PersonalizationSettings() {
                 }
             },
             onDismiss = { choosingPlayer = false },
+        )
+    }
+    if (choosingEffect) {
+        ChoiceDialog(
+            title = stringResource(R.string.personalization_effect),
+            choices = ScreenEffect.entries.map { effect ->
+                Choice(stringResource(effect.label), state.effect == effect) { PersonalizationStore.setEffect(effect) }
+            },
+            onDismiss = { choosingEffect = false },
         )
     }
     if (choosingColor) {
@@ -391,6 +426,15 @@ private val PlayerDesign.label: Int
         PlayerDesign.RETRO_WINDOW -> R.string.personalization_style_retro
         PlayerDesign.ARCH -> R.string.personalization_player_arch
         PlayerDesign.HEART -> R.string.personalization_player_heart
+        PlayerDesign.SIGIL -> R.string.personalization_style_sigil
+    }
+
+private val ScreenEffect.label: Int
+    get() = when (this) {
+        ScreenEffect.NONE -> R.string.personalization_effect_none
+        ScreenEffect.SPARKLES -> R.string.personalization_effect_sparkles
+        ScreenEffect.HEARTS -> R.string.personalization_effect_hearts
+        ScreenEffect.SNOW -> R.string.personalization_effect_snow
     }
 
 private val ThemePreset.label: Int
@@ -407,6 +451,7 @@ private val ThemePreset.label: Int
         ThemePreset.RETRO_PC -> R.string.personalization_style_retro
         ThemePreset.COQUETTE -> R.string.personalization_style_coquette
         ThemePreset.HOLO -> R.string.personalization_style_holo
+        ThemePreset.SIGIL -> R.string.personalization_style_sigil
     }
 
 /** A font slot: a null [zone] is the whole app. */
@@ -452,4 +497,5 @@ private val SurfaceStyle.label: Int
         SurfaceStyle.COQUETTE -> R.string.personalization_style_coquette
         SurfaceStyle.LEOPARD -> R.string.personalization_style_leopard
         SurfaceStyle.SUNSET -> R.string.personalization_style_sunset
+        SurfaceStyle.SIGIL -> R.string.personalization_style_sigil
     }

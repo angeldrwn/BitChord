@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.clipSides
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -2043,7 +2044,7 @@ internal fun MarqueeText(
             leading()
             Spacer(Modifier.width(6.dp))
         }
-        BoxWithConstraints(Modifier.weight(1f, fill = false).clipToBounds()) {
+        BoxWithConstraints(Modifier.weight(1f, fill = false).clipSides(14.dp)) {
             val maxWidthPx = constraints.maxWidth
             val layout = remember(text, style, maxWidthPx) {
                 textMeasurer.measure(text = text, style = style, maxLines = 1, softWrap = false)

@@ -1,5 +1,12 @@
 package com.music.bitchord.ui.theme
 
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorFilter
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
@@ -38,7 +45,7 @@ enum class FontZone { SCREEN_TITLES, SECTION_HEADINGS, PLAYLIST_NAMES, SONG_TITL
 /** The parts of a page that can take a design of their own. */
 enum class SurfaceZone { CARDS, ROWS, CHIPS, NAV_BAR }
 
-enum class SurfaceStyle { ORIGINAL, SHELF, GOTHIC, FRUTIGER_AERO, GLASS, Y2K_PINK, NEON, HOLOGRAPHIC, CHROME, RETRO_PC, COQUETTE, LEOPARD, SUNSET }
+enum class SurfaceStyle { ORIGINAL, SHELF, GOTHIC, FRUTIGER_AERO, GLASS, Y2K_PINK, NEON, HOLOGRAPHIC, CHROME, RETRO_PC, COQUETTE, LEOPARD, SUNSET, SIGIL }
 
 /**
  * What the listener chose under "Extra personalization". The default changes
@@ -54,6 +61,9 @@ data class Personalization(
     val playerDesign: PlayerDesign = PlayerDesign.ORIGINAL,
     /** Rows of covers stood on a ledge, as on a profile's shelves. */
     val shelves: Boolean = false,
+    /** Repaints the player's cover in the app's colour. */
+    val coverFilter: ColorFilter? = null,
+    val titleScale: Float = 1f,
 )
 
 val LocalPersonalization = staticCompositionLocalOf { Personalization() }
@@ -111,6 +121,7 @@ fun zoneShape(zone: SurfaceZone, original: Shape): Shape = when (styleOf(zone)) 
     SurfaceStyle.COQUETTE -> RoundedCornerShape(24.dp)
     SurfaceStyle.LEOPARD -> RoundedCornerShape(16.dp)
     SurfaceStyle.SUNSET -> RoundedCornerShape(14.dp)
+    SurfaceStyle.SIGIL -> CutCornerShape(topStart = 16.dp, topEnd = 3.dp, bottomEnd = 16.dp, bottomStart = 3.dp)
 }
 
 private class Look(
@@ -247,7 +258,63 @@ private fun lookOf(style: SurfaceStyle, dark: Boolean, panel: Color, accent: Col
         gloss = null,
         edge = SolidColor(Color(0xFFFFC36B)),
     )
+    SurfaceStyle.SIGIL -> Look(
+        fill = SolidColor(Color(0xFF07060A).copy(alpha = if (dark) 0.62f else 0.10f)),
+        gloss = null,
+        edge = Brush.linearGradient(
+            0f to Color(0xFFF2F4FF), 0.3f to Color(0x335A6075), 0.7f to Color(0x335A6075), 1f to Color(0xFFF2F4FF),
+        ),
+        pattern = { sigilCorners() },
+    )
 }
+
+/** Thin thorns growing in from two opposite corners. */
+private fun DrawScope.sigilCorners() {
+    val u = minOf(size.height, 56.dp.toPx())
+    val thorn = Path().apply {
+        moveTo(0f, u * 0.55f)
+        quadraticTo(u * 0.08f, u * 0.08f, u * 0.9f, 0f)
+        quadraticTo(u * 0.2f, u * 0.16f, 0f, u * 0.55f)
+        moveTo(u * 0.06f, u * 0.3f)
+        quadraticTo(u * 0.5f, u * 0.28f, u * 0.62f, u * 0.66f)
+        quadraticTo(u * 0.38f, u * 0.34f, u * 0.05f, u * 0.38f)
+        moveTo(u * 0.3f, u * 0.06f)
+        quadraticTo(u * 0.34f, u * 0.3f, u * 0.2f, u * 0.5f)
+        quadraticTo(u * 0.27f, u * 0.27f, u * 0.22f, u * 0.09f)
+    }
+    val ink = Color(0x8CD9DEF5)
+    drawPath(thorn, ink)
+    rotate(180f) { drawPath(thorn, ink) }
+}
+
+/** Repaints what it is put on in shades of one colour, keeping only how light it was. */
+fun duotoneFilter(dark: Color, light: Color): ColorFilter {
+    fun row(from: Float, to: Float): FloatArray {
+        val span = to - from
+        return floatArrayOf(span * 0.2126f, span * 0.7152f, span * 0.0722f, 0f, from * 255f)
+    }
+    return ColorFilter.colorMatrix(
+        ColorMatrix(
+            row(dark.red, light.red) + row(dark.green, light.green) + row(dark.blue, light.blue) +
+                floatArrayOf(0f, 0f, 0f, 1f, 0f),
+        ),
+    )
+}
+
+fun Modifier.filtered(filter: ColorFilter?): Modifier {
+    if (filter == null) return this
+    val paint = Paint().apply { colorFilter = filter }
+    return drawWithContent {
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(Offset.Zero, size), paint)
+            drawContent()
+            canvas.restore()
+        }
+    }
+}
+
+@Composable
+fun Modifier.tintedCover(): Modifier = filtered(LocalPersonalization.current.coverFilter)
 
 /** A panel behind the content: rows, chips and the tab bar. */
 @Composable

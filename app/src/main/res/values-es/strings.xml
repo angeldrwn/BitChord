@@ -1839,4 +1839,14 @@
     <string name="personalization_style_sunset">Atardecer</string>
     <string name="login_page_failed">No se pudo cargar la página de inicio de sesión.</string>
     <string name="login_retry">Reintentar</string>
+    <string name="personalization_tint_cover">Teñir también la portada</string>
+    <string name="personalization_title_size">Tamaño del título que suena</string>
+    <string name="personalization_effect">Efectos animados</string>
+    <string name="personalization_effect_none">Ninguno</string>
+    <string name="personalization_effect_sparkles">Brillos</string>
+    <string name="personalization_effect_hearts">Corazones</string>
+    <string name="personalization_effect_snow">Nieve</string>
+    <string name="personalization_style_sigil">Cyber sigilism</string>
+    <string name="login_slow">Sigue cargando (%1$d%%). WebView %2$s</string>
+    <string name="login_try_site">Entrar desde YouTube Music</string>
 </resources>

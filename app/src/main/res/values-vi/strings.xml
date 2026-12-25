@@ -1773,4 +1773,14 @@
     <string name="personalization_style_sunset">Sunset</string>
     <string name="login_page_failed">The sign-in page could not load.</string>
     <string name="login_retry">Try again</string>
+    <string name="personalization_tint_cover">Colour the player cover too</string>
+    <string name="personalization_title_size">Size of the playing title</string>
+    <string name="personalization_effect">Moving effects</string>
+    <string name="personalization_effect_none">None</string>
+    <string name="personalization_effect_sparkles">Sparkles</string>
+    <string name="personalization_effect_hearts">Hearts</string>
+    <string name="personalization_effect_snow">Snow</string>
+    <string name="personalization_style_sigil">Cyber sigil</string>
+    <string name="login_slow">Still loading (%1$d%%). WebView %2$s</string>
+    <string name="login_try_site">Sign in from YouTube Music</string>
 </resources>

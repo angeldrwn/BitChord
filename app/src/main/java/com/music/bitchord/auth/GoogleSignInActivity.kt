@@ -157,7 +157,7 @@ class GoogleSignInActivity : ComponentActivity() {
             visibility = View.GONE
         }
         help.addView(button(R.string.login_retry) { web?.reload() })
-        help.addView(button(R.string.login_try_site) { web?.loadUrl("$MUSIC_ORIGIN/") })
+        help.addView(button(R.string.login_try_site) { web?.loadUrl("$YT_MUSIC_ORIGIN/") })
 
         root.addView(bar, MATCH_PARENT, WRAP_CONTENT)
         root.addView(progress, MATCH_PARENT, WRAP_CONTENT)
@@ -196,7 +196,7 @@ class GoogleSignInActivity : ComponentActivity() {
                 }
             },
         )
-        page.loadUrl(if (mode == WebSessionMode.SIGN_IN) LOGIN_URL else "$MUSIC_ORIGIN/")
+        page.loadUrl(if (mode == WebSessionMode.SIGN_IN) GOOGLE_LOGIN_URL else "$YT_MUSIC_ORIGIN/")
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -233,7 +233,7 @@ class GoogleSignInActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 page.removeCallbacks(slow)
                 progress.visibility = View.INVISIBLE
-                if (url?.startsWith(MUSIC_ORIGIN) == true) use.visibility = View.VISIBLE
+                if (url?.startsWith(YT_MUSIC_ORIGIN) == true) use.visibility = View.VISIBLE
             }
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {

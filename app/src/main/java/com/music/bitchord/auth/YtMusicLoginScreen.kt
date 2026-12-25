@@ -41,9 +41,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import com.music.bitchord.data.web.QuietWebChromeClient
 
-internal const val MUSIC_ORIGIN = "https://music.youtube.com"
+internal const val YT_MUSIC_ORIGIN = "https://music.youtube.com"
 
-internal const val LOGIN_URL =
+internal const val GOOGLE_LOGIN_URL =
     "https://accounts.google.com/ServiceLogin" +
         "?ltmpl=music&service=youtube&prompt=select_account" +
     "&continue=https%3A%2F%2Fmusic.youtube.com%2F"
@@ -165,12 +165,12 @@ fun YtMusicLoginScreen(
                         // listener to choose an identity on this very page.
                         // Capturing automatically here is the race that used to
                         // create a fake "Personal" profile and close too soon.
-                        currentOnPageReady(url?.startsWith(MUSIC_ORIGIN) == true)
+                        currentOnPageReady(url?.startsWith(YT_MUSIC_ORIGIN) == true)
                     }
                 }
 
                 webView = this
-                loadUrl(if (mode == WebSessionMode.SIGN_IN) LOGIN_URL else "$MUSIC_ORIGIN/")
+                loadUrl(if (mode == WebSessionMode.SIGN_IN) GOOGLE_LOGIN_URL else "$YT_MUSIC_ORIGIN/")
             }
         },
     )
@@ -210,7 +210,7 @@ internal fun captureFrom(
     onCaptured: (CapturedSession) -> Unit,
     onUnavailable: () -> Unit,
 ) {
-    val cookies = CookieManager.getInstance().getCookie(MUSIC_ORIGIN)
+    val cookies = CookieManager.getInstance().getCookie(YT_MUSIC_ORIGIN)
     if (cookies == null || !AuthStore.hasApiSid(cookies)) {
         onUnavailable()
         return

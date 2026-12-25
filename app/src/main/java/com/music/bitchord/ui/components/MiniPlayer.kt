@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import com.music.bitchord.R
 
 import androidx.compose.foundation.background
@@ -463,7 +465,7 @@ fun MiniPlayer(
                 // out at its end, as on the glass bar's mini player.
                 ExplicitSongTitle(
                     song = song,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.inZone(FontZone.NOW_PLAYING),
                     color = MaterialTheme.colorScheme.onBackground,
                     badgeColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     fadeOverflow = true,

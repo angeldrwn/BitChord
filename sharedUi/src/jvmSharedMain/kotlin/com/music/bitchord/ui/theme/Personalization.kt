@@ -9,6 +9,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -27,12 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Where a font of the listener's own can replace the general one. */
-enum class FontZone { SCREEN_TITLES, SECTION_HEADINGS, PLAYLIST_NAMES, SONG_TITLES, NAV_LABELS }
+enum class FontZone { SCREEN_TITLES, SECTION_HEADINGS, PLAYLIST_NAMES, SONG_TITLES, NOW_PLAYING, LYRICS, NAV_LABELS }
 
 /** The parts of a page that can take a design of their own. */
 enum class SurfaceZone { CARDS, ROWS, CHIPS, NAV_BAR }
 
-enum class SurfaceStyle { ORIGINAL, SHELF, GOTHIC, FRUTIGER_AERO, GLASS, Y2K_PINK }
+enum class SurfaceStyle { ORIGINAL, SHELF, GOTHIC, FRUTIGER_AERO, GLASS, Y2K_PINK, NEON, HOLOGRAPHIC, CHROME, RETRO_PC, COQUETTE, LEOPARD, SUNSET }
 
 /**
  * What the listener chose under "Extra personalization". The default changes
@@ -45,6 +51,9 @@ data class Personalization(
     /** Drawn in place of the player's artwork colours, under [playerVeil]. */
     val playerWallpaper: ImageBitmap? = null,
     val playerVeil: Color = Color.Transparent,
+    val playerDesign: PlayerDesign = PlayerDesign.ORIGINAL,
+    /** Rows of covers stood on a ledge, as on a profile's shelves. */
+    val shelves: Boolean = false,
 )
 
 val LocalPersonalization = staticCompositionLocalOf { Personalization() }
@@ -95,9 +104,54 @@ fun zoneShape(zone: SurfaceZone, original: Shape): Shape = when (styleOf(zone)) 
     SurfaceStyle.FRUTIGER_AERO -> RoundedCornerShape(16.dp)
     SurfaceStyle.GLASS -> RoundedCornerShape(20.dp)
     SurfaceStyle.Y2K_PINK -> RoundedCornerShape(18.dp)
+    SurfaceStyle.NEON -> RoundedCornerShape(12.dp)
+    SurfaceStyle.HOLOGRAPHIC -> RoundedCornerShape(22.dp)
+    SurfaceStyle.CHROME -> RoundedCornerShape(9.dp)
+    SurfaceStyle.RETRO_PC -> RoundedCornerShape(0.dp)
+    SurfaceStyle.COQUETTE -> RoundedCornerShape(24.dp)
+    SurfaceStyle.LEOPARD -> RoundedCornerShape(16.dp)
+    SurfaceStyle.SUNSET -> RoundedCornerShape(14.dp)
 }
 
-private class Look(val fill: Brush, val gloss: Brush?, val edge: Brush)
+private class Look(
+    val fill: Brush,
+    val gloss: Brush?,
+    val edge: Brush,
+    val width: Dp = 1.dp,
+    /** Drawn over the fill and under the content. */
+    val pattern: (DrawScope.() -> Unit)? = null,
+)
+
+/** Rosettes scattered on a fixed grid, so they stay put from frame to frame. */
+private fun DrawScope.leopardSpots() {
+    val cell = 26.dp.toPx()
+    var row = 0
+    while (row * cell < size.height) {
+        var column = 0
+        while (column * cell < size.width) {
+            val seed = (row * 31 + column * 17) % 13
+            val center = Offset(
+                column * cell + (seed % 5) * cell * 0.16f + if (row % 2 == 0) 0f else cell / 2,
+                row * cell + (seed % 3) * cell * 0.22f + cell * 0.25f,
+            )
+            val radius = cell * (0.17f + (seed % 4) * 0.025f)
+            drawCircle(Color(0x66B5651D), radius * 0.7f, center)
+            repeat(3) { i ->
+                drawArc(
+                    color = Color(0xB31A0A05),
+                    startAngle = seed * 27f + i * 120f,
+                    sweepAngle = 75f,
+                    useCenter = false,
+                    topLeft = center - Offset(radius, radius),
+                    size = Size(radius * 2, radius * 2),
+                    style = Stroke(radius * 0.45f),
+                )
+            }
+            column++
+        }
+        row++
+    }
+}
 
 private fun lookOf(style: SurfaceStyle, dark: Boolean, panel: Color, accent: Color): Look? = when (style) {
     SurfaceStyle.ORIGINAL -> null
@@ -139,6 +193,60 @@ private fun lookOf(style: SurfaceStyle, dark: Boolean, panel: Color, accent: Col
         gloss = Brush.verticalGradient(0f to Color.White.copy(alpha = 0.22f), 0.45f to Color.Transparent),
         edge = Brush.linearGradient(listOf(Color(0xFFFFB6DE), Color(0xFFFF2D95))),
     )
+    SurfaceStyle.NEON -> Look(
+        fill = SolidColor(Color(0xFF0B0616).copy(alpha = if (dark) 0.75f else 0.12f)),
+        gloss = null,
+        edge = Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFFFF00E5))),
+        width = 2.dp,
+    )
+    SurfaceStyle.HOLOGRAPHIC -> Look(
+        fill = Brush.linearGradient(
+            listOf(Color(0x55FF9AD5), Color(0x558AD7FF), Color(0x55B8FFB0), Color(0x55FFF0A0), Color(0x55C9A6FF)),
+        ),
+        gloss = Brush.linearGradient(0.35f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.2f), 0.65f to Color.Transparent),
+        edge = Brush.linearGradient(listOf(Color(0xFFFFC2E8), Color(0xFFB5E8FF), Color(0xFFE2C6FF))),
+    )
+    SurfaceStyle.CHROME -> Look(
+        fill = Brush.verticalGradient(
+            0f to Color(0x99E9EEF5), 0.45f to Color(0x55808A99), 0.55f to Color(0x88303743), 1f to Color(0x66C7CFDB),
+        ),
+        gloss = null,
+        edge = Brush.verticalGradient(listOf(Color.White, Color(0xFF5B6472), Color(0xFFDCE3EE))),
+        width = 1.5.dp,
+    )
+    SurfaceStyle.RETRO_PC -> Look(
+        fill = SolidColor(if (dark) Color(0xB3505258) else Color(0xCCC3C3C7)),
+        gloss = null,
+        edge = Brush.linearGradient(0.5f to Color(0xFFF2F2F2), 0.5f to Color(0xFF3C3D41)),
+        width = 2.5.dp,
+    )
+    SurfaceStyle.COQUETTE -> Look(
+        fill = Brush.verticalGradient(listOf(Color(0x66FFD6E4), Color(0x40FFB3CB))),
+        gloss = null,
+        edge = SolidColor(Color(0xFFFFC4D9)),
+        pattern = {
+            // A lace hem along the top and bottom.
+            val step = 9.dp.toPx()
+            var x = step / 2
+            while (x < size.width) {
+                drawCircle(Color(0x99FFE3EE), step * 0.3f, Offset(x, 0f))
+                drawCircle(Color(0x99FFE3EE), step * 0.3f, Offset(x, size.height))
+                x += step
+            }
+        },
+    )
+    SurfaceStyle.LEOPARD -> Look(
+        fill = Brush.verticalGradient(listOf(Color(0x73FF6FB5), Color(0x73D9337F))),
+        gloss = null,
+        edge = SolidColor(Color(0xFF1A0A05)),
+        width = 2.dp,
+        pattern = { leopardSpots() },
+    )
+    SurfaceStyle.SUNSET -> Look(
+        fill = Brush.verticalGradient(listOf(Color(0x80FF8A3D), Color(0x73E0457B), Color(0x805B2A86))),
+        gloss = null,
+        edge = SolidColor(Color(0xFFFFC36B)),
+    )
 }
 
 /** A panel behind the content: rows, chips and the tab bar. */
@@ -153,10 +261,11 @@ fun Modifier.zonePanel(zone: SurfaceZone, shape: Shape): Modifier {
     return clip(shape)
         .drawWithContent {
             drawRect(look.fill)
+            look.pattern?.invoke(this)
             look.gloss?.let { drawRect(it) }
             drawContent()
         }
-        .border(1.dp, look.edge, shape)
+        .border(look.width, look.edge, shape)
 }
 
 /** A frame over artwork: the picture stays as it is, under a rim and a shine. */
@@ -169,11 +278,34 @@ fun Modifier.zoneFrame(zone: SurfaceZone, shape: Shape): Modifier {
         MaterialTheme.colorScheme.surfaceVariant,
         MaterialTheme.colorScheme.primary,
     ) ?: return this
-    val width = if (style == SurfaceStyle.GOTHIC) 2.dp else 1.5.dp
+    val width = if (style == SurfaceStyle.GOTHIC) 2.dp else maxOf(1.5.dp, look.width)
     return clip(shape)
         .drawWithContent {
             drawContent()
             look.gloss?.let { drawRect(it) }
         }
         .border(width, look.edge, shape)
+}
+
+/** The band and ledge a row of covers stands on, when shelves are switched on. */
+@Composable
+fun Modifier.profileShelf(): Modifier {
+    if (!LocalPersonalization.current.shelves) return this
+    val wood = MaterialTheme.colorScheme.primary
+    return drawBehind {
+        val lip = 7.dp.toPx()
+        val face = 13.dp.toPx()
+        val top = size.height - lip - face
+        drawRect(wood.copy(alpha = 0.16f), size = Size(size.width, top))
+        drawRect(
+            Brush.verticalGradient(listOf(wood.copy(alpha = 0.55f), wood.copy(alpha = 0.32f)), top, top + lip),
+            Offset(0f, top),
+            Size(size.width, lip),
+        )
+        drawRect(
+            Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.12f)), top + lip, size.height),
+            Offset(0f, top + lip),
+            Size(size.width, face),
+        )
+    }.padding(bottom = 26.dp)
 }

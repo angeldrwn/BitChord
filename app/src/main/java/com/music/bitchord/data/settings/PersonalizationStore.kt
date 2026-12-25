@@ -14,6 +14,7 @@ import android.provider.OpenableColumns
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.music.bitchord.ui.theme.FontZone
+import com.music.bitchord.ui.theme.PlayerDesign
 import com.music.bitchord.ui.theme.SurfaceStyle
 import com.music.bitchord.ui.theme.SurfaceZone
 import java.io.File
@@ -33,12 +34,22 @@ data class PersonalizationState(
     /** The wallpaper's dominant colour, as ARGB. */
     val wallpaperTint: Int? = null,
     val tintApp: Boolean = true,
+    /** A colour picked by hand, which wins over the wallpaper's. */
+    val accent: Int? = null,
+    val wallpaperBlur: Boolean = false,
+    /** Everything, covers included, in shades of the one colour. */
+    val monochrome: Boolean = false,
+    val shelves: Boolean = false,
+    val playerDesign: PlayerDesign = PlayerDesign.ORIGINAL,
     /** File names of the imported fonts. */
     val importedFonts: List<String> = emptyList(),
     val generalFont: String? = null,
     val zoneFonts: Map<FontZone, String> = emptyMap(),
     val styles: Map<SurfaceZone, SurfaceStyle> = emptyMap(),
-)
+) {
+    /** The colour the app is painted with, if any. */
+    val tint: Int? get() = accent ?: wallpaperTint?.takeIf { tintApp && wallpaper != null }
+}
 
 const val DEFAULT_DIM = 0.45f
 private const val MAX_WALLPAPER_PX = 2048
@@ -55,6 +66,17 @@ object PersonalizationStore {
     private const val KEY_GENERAL_FONT = "font_general"
     private const val KEY_ZONE_FONT = "font_"
     private const val KEY_STYLE = "style_"
+    private const val KEY_ACCENT = "accent"
+    private const val KEY_BLUR = "wallpaper_blur"
+    private const val KEY_MONOCHROME = "monochrome"
+    private const val KEY_SHELVES = "shelves"
+    private const val KEY_PLAYER = "player_design"
+
+    /**
+     * Set while a sign-in page is on screen. A WebView drawn through an
+     * off-screen colour filter can come out black.
+     */
+    val webPageOpen = MutableStateFlow(false)
 
     private lateinit var prefs: SharedPreferences
     private lateinit var root: File
@@ -74,6 +96,12 @@ object PersonalizationStore {
         _state.value = PersonalizationState(
             wallpaperDim = prefs.getFloat(KEY_DIM, DEFAULT_DIM),
             tintApp = prefs.getBoolean(KEY_TINT, true),
+            accent = if (prefs.contains(KEY_ACCENT)) prefs.getInt(KEY_ACCENT, 0) else null,
+            wallpaperBlur = prefs.getBoolean(KEY_BLUR, false),
+            monochrome = prefs.getBoolean(KEY_MONOCHROME, false),
+            shelves = prefs.getBoolean(KEY_SHELVES, false),
+            playerDesign = PlayerDesign.entries.firstOrNull { it.name == prefs.getString(KEY_PLAYER, null) }
+                ?: PlayerDesign.ORIGINAL,
             importedFonts = fonts,
             generalFont = prefs.getString(KEY_GENERAL_FONT, null)?.takeIf { it in fonts },
             zoneFonts = FontZone.entries.mapNotNull { zone ->
@@ -86,10 +114,31 @@ object PersonalizationStore {
         )
         val wallpaper = prefs.getString(KEY_WALLPAPER, null) ?: return
         scope.launch {
-            val bitmap = withContext(Dispatchers.IO) { decode(File(root, wallpaper)) }
-            val tint = withContext(Dispatchers.Default) { bitmap?.let(::dominantColor) }
-            // Unless another picture was chosen, or this one removed, meanwhile.
-            if (prefs.getString(KEY_WALLPAPER, null) == wallpaper) _state.update { it.copy(wallpaper = bitmap, wallpaperTint = tint) }
+            val bitmap = withContext(Dispatchers.IO) { decode(File(root, wallpaper)) } ?: return@launch
+            show(wallpaper, bitmap)
+        }
+    }
+
+    /** Puts the saved picture on screen, blurred if that is switched on. */
+    private suspend fun show(name: String, picture: ImageBitmap) {
+        val blur = _state.value.wallpaperBlur
+        val (shown, tint) = withContext(Dispatchers.Default) {
+            val drawn = if (blur) softBlur(picture.asAndroidBitmap(), side = 480, radius = 10).asImageBitmap() else picture
+            drawn to dominantColor(picture)
+        }
+        // Unless another picture was chosen, or this one removed, meanwhile.
+        if (prefs.getString(KEY_WALLPAPER, null) == name && _state.value.wallpaperBlur == blur) {
+            _state.update { it.copy(wallpaper = shown, wallpaperTint = tint) }
+        }
+    }
+
+    fun setWallpaperBlur(on: Boolean) {
+        prefs.edit().putBoolean(KEY_BLUR, on).apply()
+        _state.update { it.copy(wallpaperBlur = on) }
+        val name = prefs.getString(KEY_WALLPAPER, null) ?: return
+        scope.launch {
+            val bitmap = withContext(Dispatchers.IO) { decode(File(root, name)) } ?: return@launch
+            show(name, bitmap)
         }
     }
 
@@ -114,8 +163,7 @@ object PersonalizationStore {
         val old = prefs.getString(KEY_WALLPAPER, null)
         prefs.edit().putString(KEY_WALLPAPER, name).apply()
         old?.let { File(root, it).delete() }
-        val tint = withContext(Dispatchers.Default) { dominantColor(bitmap) }
-        _state.update { it.copy(wallpaper = bitmap, wallpaperTint = tint) }
+        show(name, bitmap)
         return true
     }
 
@@ -234,6 +282,46 @@ object PersonalizationStore {
         _state.update { it.copy(styles = it.styles + (zone to style)) }
     }
 
+    fun setAccent(color: Int?) {
+        prefs.edit().apply { if (color == null) remove(KEY_ACCENT) else putInt(KEY_ACCENT, color) }.apply()
+        _state.update { it.copy(accent = color) }
+    }
+
+    fun setMonochrome(on: Boolean) {
+        prefs.edit().putBoolean(KEY_MONOCHROME, on).apply()
+        _state.update { it.copy(monochrome = on) }
+    }
+
+    fun setShelves(on: Boolean) {
+        prefs.edit().putBoolean(KEY_SHELVES, on).apply()
+        _state.update { it.copy(shelves = on) }
+    }
+
+    fun setPlayerDesign(design: PlayerDesign) {
+        prefs.edit().putString(KEY_PLAYER, design.name).apply()
+        _state.update { it.copy(playerDesign = design) }
+    }
+
+    /** A ready-made look in one tap. The photo and the fonts stay as they are. */
+    fun apply(preset: ThemePreset) {
+        SurfaceZone.entries.forEach { setStyle(it, preset.style) }
+        setPlayerDesign(preset.player)
+        setAccent(preset.accent)
+        setShelves(preset.shelves)
+        setMonochrome(preset.monochrome)
+    }
+
+    /** Back to the app as it came. Imported fonts stay in the list. */
+    fun resetAll() {
+        apply(ThemePreset.NONE)
+        clearWallpaper()
+        setWallpaperBlur(false)
+        setTintApp(true)
+        setDim(DEFAULT_DIM)
+        setGeneralFont(null)
+        FontZone.entries.forEach { setZoneFont(it, null) }
+    }
+
     internal fun decode(file: File): ImageBitmap? = runCatching {
         val bitmap: Bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             // ImageDecoder turns the picture the way the camera meant it.
@@ -254,4 +342,26 @@ object PersonalizationStore {
         }
         bitmap.asImageBitmap()
     }.getOrNull()
+}
+
+/** The ready-made looks. */
+enum class ThemePreset(
+    val style: SurfaceStyle,
+    val player: PlayerDesign,
+    val accent: Int?,
+    val shelves: Boolean = false,
+    val monochrome: Boolean = false,
+) {
+    NONE(SurfaceStyle.ORIGINAL, PlayerDesign.ORIGINAL, null),
+    PROFILE(SurfaceStyle.SHELF, PlayerDesign.POLAROID, 0xFF9B1B22.toInt(), shelves = true, monochrome = true),
+    GOTHIC(SurfaceStyle.GOTHIC, PlayerDesign.ARCH, 0xFF7A0C18.toInt()),
+    AERO(SurfaceStyle.FRUTIGER_AERO, PlayerDesign.CD, 0xFF1E9BE0.toInt()),
+    Y2K(SurfaceStyle.Y2K_PINK, PlayerDesign.HEART, 0xFFFF4FB0.toInt()),
+    LEOPARD(SurfaceStyle.LEOPARD, PlayerDesign.HEART, 0xFFD9337F.toInt()),
+    NEON(SurfaceStyle.NEON, PlayerDesign.CD, 0xFF8A2BE2.toInt()),
+    VINYL(SurfaceStyle.SUNSET, PlayerDesign.VINYL, 0xFFD9682B.toInt()),
+    CASSETTE(SurfaceStyle.CHROME, PlayerDesign.CASSETTE, 0xFF6C7A99.toInt()),
+    RETRO_PC(SurfaceStyle.RETRO_PC, PlayerDesign.RETRO_WINDOW, 0xFF00807F.toInt()),
+    COQUETTE(SurfaceStyle.COQUETTE, PlayerDesign.POLAROID, 0xFFE58BA9.toInt()),
+    HOLO(SurfaceStyle.HOLOGRAPHIC, PlayerDesign.CD, 0xFF9B8CFF.toInt()),
 }

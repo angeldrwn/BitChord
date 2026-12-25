@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.story
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -187,7 +189,9 @@ private fun Studio(song: Song) {
                 TextButton(onClick = StoryStudio::close) { Text(stringResource(R.string.story_close)) }
                 Text(
                     stringResource(R.string.story_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = 8.dp),
                 )
                 TextButton(
@@ -249,7 +253,8 @@ private fun Studio(song: Song) {
                 stringResource(R.string.story_hint),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(start = 16.dp, top = 6.dp, end = 16.dp),
             )
             ToolRow {
                 Tab.entries.forEach { Chip(stringResource(it.label), tab == it) { tab = it } }

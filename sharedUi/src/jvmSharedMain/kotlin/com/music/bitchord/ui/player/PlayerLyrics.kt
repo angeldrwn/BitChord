@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -2261,7 +2263,7 @@ internal fun LyricsPanel(
                 }
             } else {
                 val alignEnd = duet && line.alignment == LyricAlignment.End
-                val style = if (isSynced) {
+                val style = (if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
                         fontSize = 34.sp,
                         lineHeight = 41.sp,
@@ -2275,7 +2277,7 @@ internal fun LyricsPanel(
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
-                }
+                }).inZone(FontZone.LYRICS)
                 // The stack sits fractionally back and the playing line comes
                 // forward to meet you, rather than the playing line swelling
                 // past the others — a smaller move, and one that doesn't push

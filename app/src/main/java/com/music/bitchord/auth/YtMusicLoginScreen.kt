@@ -1,5 +1,26 @@
 package com.music.bitchord.auth
 
+import com.music.bitchord.data.settings.PersonalizationStore
+import com.music.bitchord.R
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
+import android.webkit.RenderProcessGoneDetail
+import android.view.ViewGroup
+import android.graphics.Bitmap
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebView
@@ -86,13 +107,27 @@ fun YtMusicLoginScreen(
         else captureFrom(view, currentOnCaptured, currentOnUnavailable)
     }
 
+    var loading by remember { mutableStateOf(true) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(Unit) {
+        PersonalizationStore.webPageOpen.value = true
+        onDispose { PersonalizationStore.webPageOpen.value = false }
+    }
+
+    Box(modifier.fillMaxSize()) {
     AndroidView(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         factory = { context ->
             if (mode == WebSessionMode.SIGN_IN) {
                 BrowserSession.clearGoogleCookies()
             } else initialCookie?.let(BrowserSession::installGoogleCookies)
             WebView(context).apply {
+                // Without this Compose leaves the view wrapping its content, so
+                // a page sized from the window's height comes out empty.
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
                 if (mode == WebSessionMode.SIGN_IN) {
                     clearCache(true)
                     clearHistory()
@@ -100,11 +135,37 @@ fun YtMusicLoginScreen(
                 }
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                // Google turns away a browser that says it is embedded in an app.
+                settings.userAgentString = settings.userAgentString
+                    .replace("; wv", "")
+                    .replace(Regex("Version/\\d+\\.\\d+ "), "")
+                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 webChromeClient = QuietWebChromeClient()
                 configureWebView(this)
 
                 webViewClient = object : WebViewClient() {
+                    override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                        loading = true
+                        failure = null
+                    }
+
+                    override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                        if (request?.isForMainFrame == true) failure = error?.description?.toString().orEmpty()
+                    }
+
+                    // The page's process dying would otherwise take the app with it.
+                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                        Log.w(TAG, "the sign-in page's process went away")
+                        webView = null
+                        loading = false
+                        failure = ""
+                        (view?.parent as? ViewGroup)?.removeView(view)
+                        view?.destroy()
+                        return true
+                    }
+
                     override fun onPageFinished(view: WebView?, url: String?) {
+                        loading = false
                         // Reaching the Music origin only enables confirmation.
                         // A multi-channel login can still be waiting for the
                         // listener to choose an identity on this very page.
@@ -119,6 +180,27 @@ fun YtMusicLoginScreen(
             }
         },
     )
+        if (loading && failure == null) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center))
+        }
+        failure?.let { reason ->
+            Column(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    stringResource(R.string.login_page_failed),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                )
+                Text(reason, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                webView?.let { view ->
+                    TextButton(onClick = { view.reload() }) { Text(stringResource(R.string.login_retry)) }
+                }
+            }
+        }
+    }
 }
 
 /**

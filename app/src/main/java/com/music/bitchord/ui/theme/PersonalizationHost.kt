@@ -1,5 +1,13 @@
 package com.music.bitchord.ui.theme
 
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.Box
 import com.music.bitchord.ui.story.StoryStudioHost
 import androidx.core.graphics.ColorUtils
 import androidx.compose.material3.lightColorScheme
@@ -35,7 +43,8 @@ fun PersonalizedTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     val state by PersonalizationStore.state.collectAsStateWithLifecycle()
     val general = remember(state.generalFont) { state.generalFont?.let(::fontFamilyOf) }
     val zoneFonts = remember(state.zoneFonts) { state.zoneFonts.mapValues { fontFamilyOf(it.value) } }
-    val tint = state.wallpaperTint?.takeIf { state.tintApp && state.wallpaper != null }
+    val tint = state.tint
+    val webPageOpen by PersonalizationStore.webPageOpen.collectAsStateWithLifecycle()
     val colors = remember(tint, darkTheme) { tint?.let { tintedColors(it, darkTheme) } }
     // The player sets its own type in white, so its veil is always the dark one.
     val playerVeil = remember(tint) { tint?.let { shade(it, 0.55f, 0.08f) } ?: Color.Black }
@@ -45,10 +54,14 @@ fun PersonalizedTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
         hasWallpaper = state.wallpaper != null,
         playerWallpaper = state.wallpaper,
         playerVeil = playerVeil.copy(alpha = state.wallpaperDim.coerceAtLeast(MIN_PLAYER_DIM)),
+        playerDesign = state.playerDesign,
+        shelves = state.shelves,
     )
     BitChordTheme(darkTheme = darkTheme, font = appFont, fontOverride = general, colorsOverride = colors) {
         CompositionLocalProvider(LocalPersonalization provides personalization) {
-            content()
+            // The app's own black is left in place when there is no colour to use.
+            val duotone = tint?.takeIf { state.monochrome && !webPageOpen }
+            Box(Modifier.duotone(duotone), propagateMinConstraints = true) { content() }
             StoryStudioHost()
         }
     }
@@ -123,4 +136,33 @@ fun Modifier.wallpaper(): Modifier {
     val image = state.wallpaper ?: return this
     val veil = MaterialTheme.colorScheme.background
     return drawBehind { drawWallpaper(image, veil, state.wallpaperDim) }
+}
+
+/**
+ * Repaints everything underneath, covers included, in shades between a near
+ * black and a pale tone of [tint]: each pixel keeps only how light it was.
+ */
+private fun Modifier.duotone(tint: Int?): Modifier {
+    if (tint == null) return this
+    val dark = shade(tint, 1f, 0.03f)
+    val light = shade(tint, 0.95f, 0.88f)
+    fun row(from: Float, to: Float): FloatArray {
+        val span = to - from
+        return floatArrayOf(span * 0.2126f, span * 0.7152f, span * 0.0722f, 0f, from * 255f)
+    }
+    val paint = Paint().apply {
+        colorFilter = ColorFilter.colorMatrix(
+            ColorMatrix(
+                row(dark.red, light.red) + row(dark.green, light.green) + row(dark.blue, light.blue) +
+                    floatArrayOf(0f, 0f, 0f, 1f, 0f),
+            ),
+        )
+    }
+    return drawWithContent {
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(Rect(Offset.Zero, size), paint)
+            drawContent()
+            canvas.restore()
+        }
+    }
 }

@@ -9,6 +9,8 @@
 
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
 import com.music.bitchord.ui.theme.zonePanel
 import com.music.bitchord.ui.theme.SurfaceZone
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -436,7 +438,7 @@ private fun GlassNowPlaying(
                 val secondary = contentColor.copy(alpha = 0.7f)
                 ExplicitSongTitle(
                     song = song,
-                    style = titleStyle,
+                    style = titleStyle.inZone(FontZone.NOW_PLAYING),
                     color = contentColor,
                     badgeColor = secondary,
                     fadeOverflow = true,

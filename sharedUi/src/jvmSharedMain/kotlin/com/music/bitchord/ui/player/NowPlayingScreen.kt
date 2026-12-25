@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.ui.theme.inZone
+import com.music.bitchord.ui.theme.FontZone
+import com.music.bitchord.ui.theme.playerFrame
+import com.music.bitchord.ui.theme.PlayerDesign
 import com.music.bitchord.ui.theme.PlayerWallpaper
 import com.music.bitchord.ui.theme.LocalPersonalization
 import androidx.compose.runtime.CompositionLocalProvider
@@ -1682,7 +1686,9 @@ fun NowPlayingScreen(
     // Only upright — sideways is [LandscapePlayerLayout]'s, which has a
     // full-bleed shape of its own — and only past the tablet line, the widths
     // Settings lists the switch at (see [fullBleedArtworkAvailable]).
-    val heroMode = !videoMode && (
+    // A player design frames the square cover, so the edge-to-edge banner stands down.
+    val plainCover = LocalPersonalization.current.playerDesign == PlayerDesign.ORIGINAL
+    val heroMode = !videoMode && plainCover && (
         spotifyCanvasOnPhone ||
             (fullBleedArt && (playerFillsWindow(windowWidth) || (!sideways && tabletSizedPlayer(windowWidth))))
         )
@@ -2475,7 +2481,7 @@ fun NowPlayingScreen(
             // edge down the left half of the window and feathers into the
             // backdrop, with the lyrics / output / queue row over its foot —
             // see [LandscapePlayerLayout]. A music video keeps its square.
-            val landscapeFullBleed = fullBleedArt && !videoMode
+            val landscapeFullBleed = fullBleedArt && !videoMode && plainCover
             // And on the player theme's own backdrop, as the portrait banner
             // is, rather than the blurred cover the square sleeve stands on:
             // the default theme's mesh under the main pane, the blurred cover
@@ -2656,7 +2662,7 @@ fun NowPlayingScreen(
                             // Let go of on the way to the mini player, whose
                             // cover sits flat in its bar. None at all edge to
                             // edge: there is nothing for it to stand off.
-                            shadowFraction = if (landscapeFullBleed) ({ 0f }) else dockT,
+                            shadowFraction = if (landscapeFullBleed || !plainCover) ({ 0f }) else dockT,
                             clipEndFade = if (landscapeFullBleed) HERO_FADE_FRACTION else 0f,
                             // The mesh's frames, off the sleeve's clip: the sleeve
                             // is the only clip on screen here.
@@ -2666,6 +2672,7 @@ fun NowPlayingScreen(
                             },
                             onFrameCaptured = { if (landscapeThemedBackdrop && canvasOwnsAmbient) canvasFrame = it },
                             modifier = artworkModifier
+                                .playerFrame(isPlaying) { !videoMode && !docking() }
                                 .then(
                                     if (dock != null) {
                                         Modifier.onGloballyPositioned { dockFrame.landscapeArt = it }
@@ -4054,7 +4061,8 @@ fun NowPlayingScreen(
                                     // collapse, once the dissolve has all but gone. Let
                                     // go of on the way to the mini player, whose cover
                                     // sits flat in its bar.
-                                    shadowElevation = if (coverLoaded()) {
+                                    // A framed cover has its own outline; a square shadow would show round it.
+                                    shadowElevation = if (coverLoaded() && plainCover) {
                                         10.dp.toPx() * (1f - 2f * shown).coerceAtLeast(0f) * dockT()
                                     } else {
                                         0f
@@ -4080,7 +4088,8 @@ fun NowPlayingScreen(
                                 // The banner dissolves into the backdrop where the
                                 // card's bottom edge would have been, and firms back
                                 // up into that edge as it collapses.
-                                .artworkBottomFade(::sleeveShown, ::stillFadeFraction),
+                                .artworkBottomFade(::sleeveShown, ::stillFadeFraction)
+                                .playerFrame(isPlaying) { !videoMode && !docking() && p() < 0.5f },
                         ) {
                             // Empty state lives on this tile, not the AsyncImage: a
                             // background *and* a painter both trying to fill the same
@@ -4519,7 +4528,7 @@ fun NowPlayingScreen(
                                             text = song.title,
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontSize = 20.sp,
-                                            ),
+                                            ).inZone(FontZone.NOW_PLAYING),
                                             color = Color.White,
                                             enabled = scrolling,
                                             // Before the title, in the artist line's

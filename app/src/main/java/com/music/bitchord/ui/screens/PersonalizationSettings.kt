@@ -1,5 +1,18 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.PlayerDesign
+import com.music.bitchord.data.settings.ThemePreset
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material3.Slider
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import com.music.bitchord.ui.components.IosSwitch
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,6 +67,10 @@ internal fun PersonalizationSettings() {
     var styleTarget by remember { mutableStateOf<SurfaceZone?>(null) }
     var deleting by remember { mutableStateOf(false) }
     var styleAll by remember { mutableStateOf(false) }
+    var choosingPreset by remember { mutableStateOf(false) }
+    var choosingPlayer by remember { mutableStateOf(false) }
+    var choosingColor by remember { mutableStateOf(false) }
+    var resetting by remember { mutableStateOf(false) }
 
     fun toast(message: Int) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 
@@ -66,6 +83,14 @@ internal fun PersonalizationSettings() {
         if (uri != null) scope.launch {
             if (!PersonalizationStore.importFont(context, uri)) toast(R.string.personalization_font_error)
         }
+    }
+
+    SettingsGroup(footer = stringResource(R.string.personalization_presets_footer)) {
+        SettingsRow(
+            icon = SfIcons.Appearance,
+            title = stringResource(R.string.personalization_presets),
+            onClick = { choosingPreset = true },
+        )
     }
 
     SettingsGroup(header = stringResource(R.string.personalization_background)) {
@@ -89,6 +114,14 @@ internal fun PersonalizationSettings() {
             )
             RowDivider()
             SettingsRow(
+                title = stringResource(R.string.personalization_blur),
+                trailing = {
+                    IosSwitch(checked = state.wallpaperBlur, onCheckedChange = PersonalizationStore::setWallpaperBlur)
+                },
+                onClick = { PersonalizationStore.setWallpaperBlur(!state.wallpaperBlur) },
+            )
+            RowDivider()
+            SettingsRow(
                 title = stringResource(R.string.personalization_tint),
                 subtitle = stringResource(R.string.personalization_tint_subtitle),
                 trailing = {
@@ -102,6 +135,35 @@ internal fun PersonalizationSettings() {
                 onClick = PersonalizationStore::clearWallpaper,
             )
         }
+    }
+
+    SettingsGroup(
+        header = stringResource(R.string.personalization_color),
+        footer = stringResource(R.string.personalization_mono_footer),
+    ) {
+        SettingsRow(
+            title = stringResource(R.string.personalization_accent),
+            value = stringResource(
+                if (state.accent == null) R.string.personalization_accent_auto else R.string.personalization_accent_own,
+            ),
+            onClick = { choosingColor = true },
+        )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.personalization_mono),
+            trailing = {
+                IosSwitch(checked = state.monochrome, onCheckedChange = PersonalizationStore::setMonochrome)
+            },
+            onClick = { PersonalizationStore.setMonochrome(!state.monochrome) },
+        )
+    }
+
+    SettingsGroup(header = stringResource(R.string.personalization_player)) {
+        SettingsRow(
+            title = stringResource(R.string.personalization_player_design),
+            value = stringResource(state.playerDesign.label),
+            onClick = { choosingPlayer = true },
+        )
     }
 
     SettingsGroup(
@@ -146,6 +208,55 @@ internal fun PersonalizationSettings() {
                 onClick = { styleTarget = zone },
             )
         }
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.personalization_shelves),
+            trailing = {
+                IosSwitch(checked = state.shelves, onCheckedChange = PersonalizationStore::setShelves)
+            },
+            onClick = { PersonalizationStore.setShelves(!state.shelves) },
+        )
+    }
+
+    SettingsGroup {
+        SettingsRow(title = stringResource(R.string.personalization_reset), onClick = { resetting = true })
+    }
+
+    if (choosingPreset) {
+        ChoiceDialog(
+            title = stringResource(R.string.personalization_presets),
+            choices = ThemePreset.entries.map { preset ->
+                Choice(stringResource(preset.label), false) { PersonalizationStore.apply(preset) }
+            },
+            onDismiss = { choosingPreset = false },
+        )
+    }
+    if (choosingPlayer) {
+        ChoiceDialog(
+            title = stringResource(R.string.personalization_player_design),
+            choices = PlayerDesign.entries.map { design ->
+                Choice(stringResource(design.label), state.playerDesign == design) {
+                    PersonalizationStore.setPlayerDesign(design)
+                }
+            },
+            onDismiss = { choosingPlayer = false },
+        )
+    }
+    if (choosingColor) {
+        ColorDialog(current = state.accent, onDismiss = { choosingColor = false })
+    }
+    if (resetting) {
+        AlertDialog(
+            onDismissRequest = { resetting = false },
+            text = { Text(stringResource(R.string.personalization_reset_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    PersonalizationStore.resetAll()
+                    resetting = false
+                }) { Text(stringResource(R.string.personalization_reset)) }
+            },
+            dismissButton = { TextButton(onClick = { resetting = false }) { Text(stringResource(R.string.close)) } },
+        )
     }
 
     fontTarget?.let { target ->
@@ -233,6 +344,71 @@ private fun ChoiceDialog(title: String, choices: List<Choice>, onDismiss: () -> 
     )
 }
 
+/** A colour by hue and strength, or back to the photo's own. */
+@Composable
+private fun ColorDialog(current: Int?, onDismiss: () -> Unit) {
+    val start = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(current ?: 0xFFB3262E.toInt(), it) } }
+    var hue by remember { mutableFloatStateOf(start[0]) }
+    var saturation by remember { mutableFloatStateOf(start[1]) }
+    val picked = Color.hsv(hue, saturation, 0.8f)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.personalization_accent)) },
+        text = {
+            Column {
+                Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp)).background(picked))
+                Text(stringResource(R.string.personalization_hue), Modifier.padding(top = 16.dp))
+                Box(
+                    Modifier.fillMaxWidth().height(10.dp).clip(CircleShape)
+                        .background(Brush.horizontalGradient(List(7) { Color.hsv(it * 60f % 360f, 0.9f, 0.9f) })),
+                )
+                Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..359f)
+                Text(stringResource(R.string.personalization_saturation))
+                Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
+                TextButton(onClick = {
+                    PersonalizationStore.setAccent(null)
+                    onDismiss()
+                }) { Text(stringResource(R.string.personalization_accent_auto)) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                PersonalizationStore.setAccent(picked.toArgb())
+                onDismiss()
+            }) { Text(stringResource(R.string.story_ok)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
+    )
+}
+
+private val PlayerDesign.label: Int
+    get() = when (this) {
+        PlayerDesign.ORIGINAL -> R.string.personalization_original
+        PlayerDesign.VINYL -> R.string.personalization_player_vinyl
+        PlayerDesign.CD -> R.string.personalization_player_cd
+        PlayerDesign.CASSETTE -> R.string.personalization_player_cassette
+        PlayerDesign.POLAROID -> R.string.story_card_polaroid
+        PlayerDesign.RETRO_WINDOW -> R.string.personalization_style_retro
+        PlayerDesign.ARCH -> R.string.personalization_player_arch
+        PlayerDesign.HEART -> R.string.personalization_player_heart
+    }
+
+private val ThemePreset.label: Int
+    get() = when (this) {
+        ThemePreset.NONE -> R.string.personalization_original
+        ThemePreset.PROFILE -> R.string.personalization_style_shelf
+        ThemePreset.GOTHIC -> R.string.personalization_style_gothic
+        ThemePreset.AERO -> R.string.personalization_style_aero
+        ThemePreset.Y2K -> R.string.personalization_style_y2k
+        ThemePreset.LEOPARD -> R.string.personalization_style_leopard
+        ThemePreset.NEON -> R.string.personalization_style_neon
+        ThemePreset.VINYL -> R.string.personalization_player_vinyl
+        ThemePreset.CASSETTE -> R.string.personalization_player_cassette
+        ThemePreset.RETRO_PC -> R.string.personalization_style_retro
+        ThemePreset.COQUETTE -> R.string.personalization_style_coquette
+        ThemePreset.HOLO -> R.string.personalization_style_holo
+    }
+
 /** A font slot: a null [zone] is the whole app. */
 private class Target(val zone: FontZone?, val label: Int) {
     companion object {
@@ -245,6 +421,8 @@ private class Target(val zone: FontZone?, val label: Int) {
                     FontZone.PLAYLIST_NAMES -> R.string.personalization_font_playlists
                     FontZone.SONG_TITLES -> R.string.personalization_font_songs
                     FontZone.NAV_LABELS -> R.string.personalization_font_nav
+                    FontZone.NOW_PLAYING -> R.string.personalization_font_now_playing
+                    FontZone.LYRICS -> R.string.personalization_font_lyrics
                 },
             )
         }
@@ -267,4 +445,11 @@ private val SurfaceStyle.label: Int
         SurfaceStyle.FRUTIGER_AERO -> R.string.personalization_style_aero
         SurfaceStyle.GLASS -> R.string.personalization_style_glass
         SurfaceStyle.Y2K_PINK -> R.string.personalization_style_y2k
+        SurfaceStyle.NEON -> R.string.personalization_style_neon
+        SurfaceStyle.HOLOGRAPHIC -> R.string.personalization_style_holo
+        SurfaceStyle.CHROME -> R.string.personalization_style_chrome
+        SurfaceStyle.RETRO_PC -> R.string.personalization_style_retro
+        SurfaceStyle.COQUETTE -> R.string.personalization_style_coquette
+        SurfaceStyle.LEOPARD -> R.string.personalization_style_leopard
+        SurfaceStyle.SUNSET -> R.string.personalization_style_sunset
     }

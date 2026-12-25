@@ -11,6 +11,7 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
+import com.music.bitchord.data.settings.softBlur
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -57,8 +58,7 @@ internal class StoryRenderer(
 ) {
     private val smooth = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-    /** The cover shrunk to a few pixels: stretched back up, that is the blur. */
-    private val blurred = cover?.let { Bitmap.createScaledBitmap(it, 24, 24, true) }
+    private val blurred = cover?.let { softBlur(it) }
 
     fun draw(canvas: Canvas, design: StoryDesign, selected: Int? = null) {
         drawBackground(canvas, design)
@@ -128,7 +128,7 @@ internal class StoryRenderer(
             drawCropped(canvas, image, full)
             if (design.background == StoryBackground.COVER) canvas.drawColor(0x66000000)
         } else {
-            val paint = Paint().apply {
+            val paint = Paint(Paint.DITHER_FLAG).apply {
                 shader = LinearGradient(
                     0f, 0f, 0f, full.bottom, design.top, design.bottom, Shader.TileMode.CLAMP,
                 )

@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import com.music.bitchord.ui.theme.ownWindowLook
 import com.music.bitchord.ui.story.StoryStudio
 import com.music.bitchord.data.settings.PersonalizationStore
 import com.music.bitchord.ui.theme.LocalPersonalization
@@ -5174,6 +5175,8 @@ private fun BitChordApp(
                 val playerMenuHaze = remember { HazeState() }
                 Box(
                     Modifier
+                        // This sheet is a window of its own.
+                        .ownWindowLook()
                         // Where the app is holding the player, if it is — see
                         // [PlayerSheetMotion.contentOffsetPx]. Placement only.
                         .offset { IntOffset(0, playerSheetMotion.contentOffsetPx()) }

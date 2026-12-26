@@ -9,6 +9,8 @@
 
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.sigilOrnament
+import com.music.bitchord.ui.theme.SigilPlace
 import com.music.bitchord.ui.theme.inZone
 import com.music.bitchord.ui.theme.FontZone
 import com.music.bitchord.ui.theme.zonePanel
@@ -155,7 +157,9 @@ fun GlassNavBar(
             .padding(horizontal = NAV_BAR_GUTTER)
             .padding(bottom = NAV_BAR_LIFT)
             .fillMaxWidth(),
-        tabBarContentModifier = { glassSurface().zonePanel(SurfaceZone.NAV_BAR, pillShape) },
+        tabBarContentModifier = {
+            Modifier.sigilOrnament(SigilPlace.NAV).then(glassSurface()).zonePanel(SurfaceZone.NAV_BAR, pillShape)
+        },
         inlineAccessory = song?.let { current ->
             { accessoryModifier, _ ->
                 GlassNowPlaying(

@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.sigilOrnament
+import com.music.bitchord.ui.theme.SigilPlace
 import androidx.compose.ui.graphics.RectangleShape
 import com.music.bitchord.ui.theme.zonePanel
 import com.music.bitchord.ui.theme.zoneFrame
@@ -520,6 +522,7 @@ private fun SongRowContent(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (unavailable) 0.45f else 1f)
+            .sigilOrnament(SigilPlace.ROW)
             .zonePanel(SurfaceZone.ROWS, zoneShape(SurfaceZone.ROWS, RectangleShape))
             .background(activeBackground)
             .longPressMenuClickable(

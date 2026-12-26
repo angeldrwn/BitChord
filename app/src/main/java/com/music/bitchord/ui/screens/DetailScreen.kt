@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.sigilOrnament
+import com.music.bitchord.ui.theme.SigilPlace
 import com.music.bitchord.ui.theme.LocalPersonalization
 import com.music.bitchord.ui.theme.inZone
 import com.music.bitchord.ui.theme.FontZone
@@ -989,7 +991,8 @@ private fun ReleaseHeader(
                         val height = (placeable.height - FULL_BLEED_TITLE_OVERLAP.roundToPx()).coerceAtLeast(0)
                         layout(placeable.width, height) { placeable.place(0, 0) }
                     }
-                    .aspectRatio(1f),
+                    .aspectRatio(1f)
+                    .sigilOrnament(SigilPlace.BANNER),
             ) {
                 var canvasCover by remember(canvas) { mutableStateOf(0f) }
                 AsyncImage(
@@ -1040,6 +1043,7 @@ private fun ReleaseHeader(
         } else Box(
             Modifier
                 .size(sleeveSize)
+                .sigilOrnament(SigilPlace.COVER)
                 .shadow(SLEEVE_SHADOW, SLEEVE_SHAPE)
                 .background(palette.elevated)
                 .thumbnailBorder(SLEEVE_SHAPE),

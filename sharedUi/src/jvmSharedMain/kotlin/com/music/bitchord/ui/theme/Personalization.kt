@@ -64,6 +64,12 @@ data class Personalization(
     /** Repaints the player's cover in the app's colour. */
     val coverFilter: ColorFilter? = null,
     val titleScale: Float = 1f,
+    /** Set while the cybersigil style is in use anywhere. */
+    val sigil: SigilArt? = null,
+    /** Repaints a whole window, for the ones that open over the app. */
+    val windowFilter: ColorFilter? = null,
+    val effect: ScreenEffect = ScreenEffect.NONE,
+    val effectColor: Color = Color.White,
 )
 
 val LocalPersonalization = staticCompositionLocalOf { Personalization() }
@@ -121,7 +127,7 @@ fun zoneShape(zone: SurfaceZone, original: Shape): Shape = when (styleOf(zone)) 
     SurfaceStyle.COQUETTE -> RoundedCornerShape(24.dp)
     SurfaceStyle.LEOPARD -> RoundedCornerShape(16.dp)
     SurfaceStyle.SUNSET -> RoundedCornerShape(14.dp)
-    SurfaceStyle.SIGIL -> CutCornerShape(topStart = 16.dp, topEnd = 3.dp, bottomEnd = 16.dp, bottomStart = 3.dp)
+    SurfaceStyle.SIGIL -> CutCornerShape(12.dp)
 }
 
 private class Look(
@@ -259,11 +265,9 @@ private fun lookOf(style: SurfaceStyle, dark: Boolean, panel: Color, accent: Col
         edge = SolidColor(Color(0xFFFFC36B)),
     )
     SurfaceStyle.SIGIL -> Look(
-        fill = SolidColor(Color(0xFF07060A).copy(alpha = if (dark) 0.62f else 0.10f)),
+        fill = SolidColor(Color(0xFF12081A).copy(alpha = if (dark) 0.72f else 0.10f)),
         gloss = null,
-        edge = Brush.linearGradient(
-            0f to Color(0xFFF2F4FF), 0.3f to Color(0x335A6075), 0.7f to Color(0x335A6075), 1f to Color(0xFFF2F4FF),
-        ),
+        edge = SolidColor(Color(0xCCC9B6E8)),
         pattern = { sigilCorners() },
     )
 }
@@ -346,7 +350,8 @@ fun Modifier.zoneFrame(zone: SurfaceZone, shape: Shape): Modifier {
         MaterialTheme.colorScheme.primary,
     ) ?: return this
     val width = if (style == SurfaceStyle.GOTHIC) 2.dp else maxOf(1.5.dp, look.width)
-    return clip(shape)
+    val spill = if (zone == SurfaceZone.CARDS) sigilOrnament(SigilPlace.COVER) else this
+    return spill.clip(shape)
         .drawWithContent {
             drawContent()
             look.gloss?.let { drawRect(it) }
@@ -375,4 +380,14 @@ fun Modifier.profileShelf(): Modifier {
             Size(size.width, face),
         )
     }.padding(bottom = 26.dp)
+}
+
+/**
+ * For a window of its own, such as the player's sheet, which the app's colour
+ * and moving effects do not otherwise reach.
+ */
+@Composable
+fun Modifier.ownWindowLook(): Modifier {
+    val personal = LocalPersonalization.current
+    return movingEffects(personal.effect, personal.effectColor).filtered(personal.windowFilter)
 }

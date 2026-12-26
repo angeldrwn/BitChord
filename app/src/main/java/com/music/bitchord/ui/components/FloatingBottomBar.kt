@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.theme.sigilOrnament
+import com.music.bitchord.ui.theme.SigilPlace
 import com.music.bitchord.ui.theme.zonePanel
 import com.music.bitchord.ui.theme.SurfaceZone
 import com.music.bitchord.ui.theme.inZone
@@ -259,6 +261,7 @@ fun FloatingBottomBar(
             .padding(horizontal = NAV_BAR_GUTTER)
             .padding(bottom = NAV_BAR_LIFT)
             .fillMaxWidth()
+            .sigilOrnament(SigilPlace.NAV)
             .clip(pillShape)
             .then(
                 if (reduceDynamicBlur) {

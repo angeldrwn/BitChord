@@ -1,5 +1,9 @@
 package com.music.bitchord.ui.theme
 
+import com.music.bitchord.R
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Box
 import com.music.bitchord.ui.story.StoryStudioHost
 import androidx.core.graphics.ColorUtils
@@ -41,6 +45,21 @@ fun PersonalizedTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
     val colors = remember(tint, darkTheme) { tint?.let { tintedColors(it, darkTheme) } }
     // The player sets its own type in white, so its veil is always the dark one.
     val playerVeil = remember(tint) { tint?.let { shade(it, 0.55f, 0.08f) } ?: Color.Black }
+    val usesSigil = state.playerDesign == PlayerDesign.SIGIL || state.styles.containsValue(SurfaceStyle.SIGIL)
+    val resources = LocalContext.current.resources
+    val sigil = remember(usesSigil) {
+        if (!usesSigil) return@remember null
+        fun picture(id: Int) = BitmapFactory.decodeResource(resources, id).asImageBitmap()
+        SigilArt(
+            skull = picture(R.drawable.sigil_skull),
+            frame = picture(R.drawable.sigil_frame),
+            bones = picture(R.drawable.sigil_bones),
+            centipede = picture(R.drawable.sigil_centipede),
+            swirl = picture(R.drawable.sigil_swirl),
+            cross = picture(R.drawable.sigil_cross),
+        )
+    }
+    val effectColor = tint?.let { shade(it, 0.95f, 0.75f) } ?: Color(0xFFFF6FB5)
     val personalization = Personalization(
         fonts = zoneFonts,
         styles = state.styles,
@@ -52,12 +71,16 @@ fun PersonalizedTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
         // Everything is already repainted when the whole app is in one colour.
         coverFilter = duotone?.takeIf { state.tintCover && !state.monochrome },
         titleScale = state.titleScale,
+        sigil = sigil,
+        windowFilter = duotone?.takeIf { state.monochrome },
+        effect = state.effect,
+        effectColor = effectColor,
     )
     BitChordTheme(darkTheme = darkTheme, font = appFont, fontOverride = general, colorsOverride = colors) {
         CompositionLocalProvider(LocalPersonalization provides personalization) {
             // The app's own black is left in place when there is no colour to use.
             Box(Modifier.filtered(duotone?.takeIf { state.monochrome }), propagateMinConstraints = true) { content() }
-            EffectsLayer(state.effect, tint?.let { shade(it, 0.95f, 0.75f) } ?: Color(0xFFFF6FB5))
+            EffectsLayer(state.effect, effectColor)
             StoryStudioHost()
         }
     }

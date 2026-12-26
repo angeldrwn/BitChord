@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.theme
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,36 +21,45 @@ enum class ScreenEffect { NONE, SPARKLES, HEARTS, SNOW }
 
 private const val PARTICLES = 28
 
-/** Small things drifting over the whole screen. It takes no touches. */
+/** Small things drifting over what this is put on. It takes no touches. */
 @Composable
-fun EffectsLayer(effect: ScreenEffect, color: Color) {
-    if (effect == ScreenEffect.NONE) return
+fun Modifier.movingEffects(effect: ScreenEffect, color: Color): Modifier {
+    if (effect == ScreenEffect.NONE) return this
     val seconds = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
         while (true) withFrameNanos { seconds.floatValue = (it - start) / 1e9f }
     }
-    Canvas(Modifier.fillMaxSize()) {
-        val time = seconds.floatValue
-        repeat(PARTICLES) { i ->
-            // Fixed by the particle's number, so each keeps its own path.
-            val a = (i * 0.618034f) % 1f
-            val b = (i * 0.381966f + 0.17f) % 1f
-            val big = (3f + (i % 5)) * density
-            val sway = sin(time * 0.8f + i) * 10f * density
-            val fall = (b + time * (0.025f + a * 0.03f)) % 1f
-            when (effect) {
-                ScreenEffect.NONE -> Unit
-                ScreenEffect.SNOW -> drawCircle(
-                    Color.White.copy(alpha = 0.55f), big * 0.55f, Offset(a * size.width + sway, fall * size.height),
-                )
-                ScreenEffect.HEARTS -> heartAt(
-                    Offset(a * size.width + sway, (1f - fall) * size.height), big * 1.2f, color.copy(alpha = 0.6f),
-                )
-                ScreenEffect.SPARKLES -> {
-                    val glow = abs(sin((time * 0.5f + a) * PI.toFloat()))
-                    sparkleAt(Offset(a * size.width, b * size.height), big * (0.5f + glow), Color.White.copy(alpha = glow * 0.8f))
-                }
+    return drawWithContent {
+        drawContent()
+        particles(effect, color, seconds.floatValue)
+    }
+}
+
+@Composable
+fun EffectsLayer(effect: ScreenEffect, color: Color) {
+    Box(Modifier.fillMaxSize().movingEffects(effect, color))
+}
+
+private fun DrawScope.particles(effect: ScreenEffect, color: Color, time: Float) {
+    repeat(PARTICLES) { i ->
+        // Fixed by the particle's number, so each keeps its own path.
+        val a = (i * 0.618034f) % 1f
+        val b = (i * 0.381966f + 0.17f) % 1f
+        val big = (3f + (i % 5)) * density
+        val sway = sin(time * 0.8f + i) * 10f * density
+        val fall = (b + time * (0.025f + a * 0.03f)) % 1f
+        when (effect) {
+            ScreenEffect.NONE -> Unit
+            ScreenEffect.SNOW -> drawCircle(
+                Color.White.copy(alpha = 0.55f), big * 0.55f, Offset(a * size.width + sway, fall * size.height),
+            )
+            ScreenEffect.HEARTS -> heartAt(
+                Offset(a * size.width + sway, (1f - fall) * size.height), big * 1.2f, color.copy(alpha = 0.6f),
+            )
+            ScreenEffect.SPARKLES -> {
+                val glow = abs(sin((time * 0.5f + a) * PI.toFloat()))
+                sparkleAt(Offset(a * size.width, b * size.height), big * (0.5f + glow), Color.White.copy(alpha = glow * 0.8f))
             }
         }
     }

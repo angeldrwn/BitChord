@@ -386,5 +386,5 @@ enum class ThemePreset(
     RETRO_PC(SurfaceStyle.RETRO_PC, PlayerDesign.RETRO_WINDOW, 0xFF00807F.toInt()),
     COQUETTE(SurfaceStyle.COQUETTE, PlayerDesign.POLAROID, 0xFFE58BA9.toInt()),
     HOLO(SurfaceStyle.HOLOGRAPHIC, PlayerDesign.CD, 0xFF9B8CFF.toInt()),
-    SIGIL(SurfaceStyle.SIGIL, PlayerDesign.SIGIL, 0xFF5B5F8A.toInt()),
+    SIGIL(SurfaceStyle.SIGIL, PlayerDesign.SIGIL, 0xFF6B4A7D.toInt(), monochrome = true),
 }

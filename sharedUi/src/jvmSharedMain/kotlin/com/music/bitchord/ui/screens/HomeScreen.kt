@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.theme.SurfaceStyle
+import com.music.bitchord.ui.theme.sigilOrnament
+import com.music.bitchord.ui.theme.SigilPlace
 import com.music.bitchord.ui.theme.profileShelf
 import com.music.bitchord.ui.theme.LocalPersonalization
 import com.music.bitchord.ui.theme.zonePanel
@@ -417,8 +420,12 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     val ink = MaterialTheme.colorScheme.onSurface
     val fill by animateColorAsState(if (selected) ink else ink.copy(alpha = CHIP_FILL_ALPHA), label = "chipFill")
     val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
+    // Room above for the wings.
+    val winged = LocalPersonalization.current.styles[SurfaceZone.CHIPS] == SurfaceStyle.SIGIL
     Box(
         modifier = Modifier
+            .padding(top = if (winged) 22.dp else 0.dp)
+            .sigilOrnament(SigilPlace.CHIP)
             .height(CHIP_HEIGHT)
             .clip(zoneShape(SurfaceZone.CHIPS, CircleShape))
             .background(fill)
@@ -667,6 +674,7 @@ fun CompactTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .sigilOrnament(SigilPlace.ROW)
             .zonePanel(SurfaceZone.ROWS, zoneShape(SurfaceZone.ROWS, RoundedCornerShape(10.dp)))
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)
